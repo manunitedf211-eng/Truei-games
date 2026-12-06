@@ -3,20 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>True Game</title>
+    <title>Cassa Bet</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         :root {
-            --bg-dark: #121318;
-            --card-bg: #1c1e26;
-            --input-bg: #252834;
-            --primary: #b8298e;
-            --primary-grad: linear-gradient(90deg, #9c1f78 0%, #d138a3 100%);
+            --bg-dark: #060907;
+            --surface-1: #0c120e;
+            --card-bg: #121a15;
+            --input-bg: #18221c;
+            --primary: #17d466;
+            --primary-dark: #0ea64e;
+            --primary-grad: linear-gradient(90deg, #10b958 0%, #26eb78 100%);
+            --gold-grad: linear-gradient(135deg, #c8961e 0%, #f5c84c 50%, #b58212 100%);
             --text-main: #ffffff;
-            --text-muted: #8e92a4;
+            --text-muted: #8b9a90;
             --success: #00e676;
-            --danger: #ff1744;
+            --danger: #ff3b5c;
+            --border-subtle: #1f2d24;
         }
 
         * {
@@ -38,7 +42,7 @@
         #splash-screen {
             position: fixed;
             inset: 0;
-            background: radial-gradient(circle at center, #261429 0%, #0d0e12 100%);
+            background: radial-gradient(circle at center, #11331e 0%, #050806 100%);
             z-index: 9999;
             display: flex;
             flex-direction: column;
@@ -48,18 +52,28 @@
         }
 
         .spinning-logo {
-            font-size: 2.6rem;
+            font-size: 2.3rem;
             font-weight: 900;
             letter-spacing: 2px;
             text-transform: uppercase;
             color: #fff;
-            text-shadow: 0 0 15px #d138a3, 0 0 30px #9c1f78, 3px 3px 0px #5e1148;
+            text-shadow: 0 0 15px #17d466, 0 0 32px #0ea64e, 3px 3px 0px #074722;
             animation: spin3D 3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-            padding: 20px 30px;
-            border: 3px solid #d138a3;
+            padding: 20px 28px;
+            border: 3px solid #17d466;
             border-radius: 20px;
-            background: rgba(184, 41, 142, 0.15);
-            box-shadow: 0 0 40px rgba(209, 56, 163, 0.4);
+            background: rgba(23, 212, 102, 0.14);
+            box-shadow: 0 0 40px rgba(23, 212, 102, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .spinning-logo img {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
         }
 
         @keyframes spin3D {
@@ -73,7 +87,7 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(13, 14, 18, 0.96);
+            background: rgba(5, 8, 6, 0.96);
             z-index: 8888;
             padding: 25px;
             flex-direction: column;
@@ -84,11 +98,36 @@
 
         .gate-card {
             background: var(--card-bg);
-            border: 1px solid #333747;
+            border: 1px solid var(--border-subtle);
             border-radius: 20px;
             padding: 25px;
             width: 100%;
             max-width: 380px;
+        }
+
+        /* APK Top Strip */
+        .apk-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: linear-gradient(90deg, #0b2415 0%, #08120c 100%);
+            border-bottom: 1px solid #173322;
+            font-size: 0.75rem;
+        }
+
+        .apk-badge-btn {
+            background: rgba(23, 212, 102, 0.16);
+            color: var(--primary);
+            border: 1px solid rgba(23, 212, 102, 0.4);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 0.72rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         /* Top Header */
@@ -96,12 +135,12 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 16px;
-            background: #16181f;
+            padding: 10px 14px;
+            background: var(--surface-1);
             position: sticky;
             top: 0;
             z-index: 100;
-            border-bottom: 1px solid #232631;
+            border-bottom: 1px solid var(--border-subtle);
         }
 
         .brand-logo {
@@ -109,60 +148,75 @@
             align-items: center;
             gap: 8px;
             font-weight: 900;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             color: #fff;
+            cursor: pointer;
         }
 
         .brand-badge {
             background: var(--primary-grad);
-            padding: 4px 10px;
+            color: #05140b;
+            padding: 4px 8px;
             border-radius: 8px;
             font-weight: 900;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            height: 30px;
+            overflow: hidden;
+        }
+
+        .brand-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 6px;
         }
 
         .wallet-pill {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
             background: var(--card-bg);
-            padding: 6px 12px;
+            padding: 6px 10px;
             border-radius: 10px;
-            border: 1px solid #2e3240;
-            font-weight: 700;
-            font-size: 0.9rem;
+            border: 1px solid var(--border-subtle);
+            font-weight: 800;
+            font-size: 0.85rem;
         }
 
         .btn-deposit-top {
             background: var(--primary-grad);
-            color: white;
+            color: #05140b;
             border: none;
-            padding: 7px 14px;
+            padding: 7px 12px;
             border-radius: 10px;
-            font-weight: 700;
-            font-size: 0.85rem;
+            font-weight: 800;
+            font-size: 0.82rem;
             cursor: pointer;
         }
 
         /* Admin Floating Button */
         #admin-trigger-btn {
             display: none;
-            background: linear-gradient(45deg, #ff1744, #ff9100);
+            background: linear-gradient(45deg, #ff3b5c, #ff9100);
             color: #fff;
             border: none;
             padding: 8px 14px;
             border-radius: 10px;
             font-weight: 800;
-            margin: 10px 16px 0;
-            width: calc(100% - 32px);
+            margin: 10px 14px 0;
+            width: calc(100% - 28px);
             cursor: pointer;
-            box-shadow: 0 4px 15px rgba(255, 23, 68, 0.4);
+            box-shadow: 0 4px 15px rgba(255, 59, 92, 0.35);
         }
 
         /* Containers & Sections */
         .page-section {
             display: none;
-            padding: 16px;
+            padding: 14px;
             animation: fadeIn 0.25s ease;
         }
 
@@ -175,71 +229,169 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Promo Banner */
-        .coupon-bar {
-            background: linear-gradient(90deg, #5e184c 0%, #8a236f 100%);
-            border-radius: 14px;
-            padding: 14px 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-            cursor: pointer;
-        }
-
+        /* Hero Banner (Cassa Fast Keno Style) */
         .hero-banner {
-            background: linear-gradient(135deg, #2d113d 0%, #5c1952 50%, #1d1533 100%);
+            background: linear-gradient(120deg, #0b331b 0%, #145c32 55%, #091c11 100%);
             border-radius: 16px;
-            padding: 20px;
-            margin-bottom: 18px;
-            border: 1px solid #752468;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid #1f6e3f;
             position: relative;
             overflow: hidden;
         }
 
         .hero-tag {
             background: var(--primary);
-            font-size: 0.7rem;
-            font-weight: 800;
+            color: #05140b;
+            font-size: 0.68rem;
+            font-weight: 900;
             padding: 3px 8px;
             border-radius: 6px;
             display: inline-block;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
+        }
+
+        /* Quick Action Strip */
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .quick-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 10px 6px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .quick-badge {
+            position: absolute;
+            top: -6px;
+            right: 6px;
+            background: #ff3b5c;
+            color: #fff;
+            font-size: 0.6rem;
+            font-weight: 900;
+            padding: 1px 5px;
+            border-radius: 5px;
+        }
+
+        /* Leaderboard & Timer Strip */
+        .promo-strip-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .leaderboard-box {
+            background: linear-gradient(135deg, #273775 0%, #151e45 100%);
+            border: 1px solid #394ea3;
+            border-radius: 12px;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .timer-box {
+            background: linear-gradient(135deg, #0e3b21 0%, #082112 100%);
+            border: 1px solid #1b6b3c;
+            border-radius: 12px;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .countdown-row {
+            display: flex;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        .cd-cell {
+            background: #06140c;
+            border: 1px solid #237846;
+            border-radius: 6px;
+            padding: 4px 6px;
+            text-align: center;
+            flex: 1;
+        }
+
+        .cd-num {
+            font-weight: 900;
+            font-size: 0.85rem;
+            color: var(--primary);
+        }
+
+        .cd-lbl {
+            font-size: 0.58rem;
+            color: var(--text-muted);
         }
 
         /* Top Winners Strip */
         .section-title {
             display: flex;
             align-items: center;
-            gap: 8px;
-            font-size: 1rem;
-            font-weight: 700;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            font-weight: 800;
             margin-bottom: 10px;
-            color: #e2e4ec;
+            color: #e8f2ec;
         }
 
         .winners-scroll {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             overflow-x: auto;
-            padding-bottom: 8px;
-            margin-bottom: 18px;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
             scrollbar-width: none;
         }
 
         .winner-card {
-            min-width: 120px;
+            min-width: 112px;
             background: var(--card-bg);
             border-radius: 12px;
-            padding: 10px;
-            border: 1px solid #2b2f3d;
+            padding: 9px;
+            border: 1px solid var(--border-subtle);
         }
 
-        /* Games Grid (Matches Screenshot) */
+        /* Category Pills & Search */
+        .category-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+            scrollbar-width: none;
+        }
+
+        .cat-pill {
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .cat-pill.active {
+            background: var(--primary-grad);
+            color: #05140b;
+            border-color: transparent;
+        }
+
+        /* Games Grid (3 Columns) */
         .games-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
+            gap: 9px;
         }
 
         .game-card {
@@ -251,9 +403,9 @@
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
-            padding: 10px;
+            padding: 9px;
             cursor: pointer;
-            border: 1px solid #2d3140;
+            border: 1px solid var(--border-subtle);
             transition: transform 0.15s;
         }
 
@@ -263,19 +415,19 @@
 
         .game-card-icon {
             position: absolute;
-            top: 50%;
+            top: 46%;
             left: 50%;
-            transform: translate(-50%, -60%);
-            font-size: 2.3rem;
+            transform: translate(-50%, -50%);
+            font-size: 2.2rem;
         }
 
         .game-card-title {
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             font-weight: 800;
             text-align: center;
             text-transform: uppercase;
             z-index: 2;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
         }
 
         /* Bank Selector Cards with Custom Logos */
@@ -288,7 +440,7 @@
 
         .bank-option {
             background: var(--input-bg);
-            border: 2px solid #323646;
+            border: 2px solid var(--border-subtle);
             border-radius: 14px;
             padding: 12px;
             display: flex;
@@ -299,9 +451,9 @@
         }
 
         .bank-option.selected {
-            border-color: #d138a3;
-            background: rgba(209, 56, 163, 0.15);
-            box-shadow: 0 0 12px rgba(209, 56, 163, 0.3);
+            border-color: var(--primary);
+            background: rgba(23, 212, 102, 0.14);
+            box-shadow: 0 0 12px rgba(23, 212, 102, 0.25);
         }
 
         .bank-logo-box {
@@ -327,52 +479,52 @@
         .form-input {
             width: 100%;
             background: var(--input-bg);
-            border: 1px solid #35394a;
+            border: 1px solid var(--border-subtle);
             color: #fff;
-            padding: 14px;
+            padding: 13px;
             border-radius: 12px;
-            font-size: 0.95rem;
-            margin-bottom: 12px;
+            font-size: 0.92rem;
+            margin-bottom: 11px;
             outline: none;
         }
 
         .form-input:focus {
-            border-color: #d138a3;
+            border-color: var(--primary);
         }
 
         .btn-primary {
             width: 100%;
             background: var(--primary-grad);
-            color: #fff;
+            color: #05140b;
             border: none;
-            padding: 14px;
+            padding: 13px;
             border-radius: 12px;
-            font-size: 1rem;
-            font-weight: 700;
+            font-size: 0.96rem;
+            font-weight: 800;
             cursor: pointer;
         }
 
         .btn-secondary {
-            background: #282c3a;
+            background: var(--input-bg);
             color: #fff;
-            border: 1px solid #3a3f52;
+            border: 1px solid var(--border-subtle);
             padding: 12px;
             border-radius: 12px;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
         }
 
-        /* Deposit Step 2 Box */
+        /* Cards & Boxes */
         .deposit-box {
             background: var(--card-bg);
             border-radius: 16px;
-            padding: 16px;
-            border: 1px solid #2e3242;
+            padding: 15px;
+            border: 1px solid var(--border-subtle);
         }
 
         .copy-box {
-            background: #14161d;
-            border: 1px dashed #4a4f66;
+            background: var(--surface-1);
+            border: 1px dashed #2e4537;
             border-radius: 12px;
             padding: 12px;
             display: flex;
@@ -384,16 +536,16 @@
         .alert-msg {
             padding: 12px;
             border-radius: 10px;
-            font-size: 0.85rem;
-            font-weight: 600;
+            font-size: 0.84rem;
+            font-weight: 700;
             margin-top: 10px;
             display: none;
         }
 
         .alert-error {
-            background: rgba(255, 23, 68, 0.15);
+            background: rgba(255, 59, 92, 0.15);
             border: 1px solid var(--danger);
-            color: #ff5252;
+            color: #ff6b84;
         }
 
         .alert-success {
@@ -402,7 +554,55 @@
             color: var(--success);
         }
 
-        /* Crash / Aviator Game Canvas */
+        /* Promotions & Invite Cards */
+        .sub-tab-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .sub-tab-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            padding: 11px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.84rem;
+            cursor: pointer;
+        }
+
+        .sub-tab-btn.active {
+            background: var(--primary-grad);
+            color: #05140b;
+            border-color: transparent;
+        }
+
+        .partner-banner {
+            background: var(--gold-grad);
+            color: #1a1202;
+            border-radius: 16px;
+            padding: 16px;
+            margin: 12px 0;
+        }
+
+        .stats-3-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .stat-mini-card {
+            background: var(--surface-1);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        /* Crash / Aviator Game Modal */
         #crash-game-modal {
             display: none;
             position: fixed;
@@ -414,10 +614,10 @@
         }
 
         .crash-screen {
-            background: radial-gradient(circle at bottom left, #381336 0%, #13151c 70%);
-            border: 1px solid #3c223b;
+            background: radial-gradient(circle at bottom left, #123d23 0%, #09120c 72%);
+            border: 1px solid #1d4f30;
             border-radius: 18px;
-            height: 230px;
+            height: 225px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -427,61 +627,61 @@
         }
 
         .multiplier-text {
-            font-size: 3.2rem;
+            font-size: 3.1rem;
             font-weight: 900;
             color: #fff;
-            text-shadow: 0 0 20px #d138a3;
+            text-shadow: 0 0 20px var(--primary);
         }
 
         /* Admin Panel Styles */
         .admin-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 16px;
+            gap: 9px;
+            margin-bottom: 14px;
         }
 
         .admin-tab-btn {
             background: var(--card-bg);
-            border: 1px solid #343849;
+            border: 1px solid var(--border-subtle);
             color: #fff;
-            padding: 12px;
+            padding: 11px;
             border-radius: 12px;
             font-weight: 700;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             text-align: left;
             cursor: pointer;
         }
 
         .admin-tab-btn.active {
-            border-color: #d138a3;
-            background: rgba(209, 56, 163, 0.2);
+            border-color: var(--primary);
+            background: rgba(23, 212, 102, 0.16);
         }
 
         .admin-subpanel {
             display: none;
             background: var(--card-bg);
-            padding: 16px;
+            padding: 15px;
             border-radius: 16px;
-            border: 1px solid #2f3344;
+            border: 1px solid var(--border-subtle);
         }
 
         .admin-subpanel.active {
             display: block;
         }
 
-        /* Bottom Navigation (Matches Screenshot) */
+        /* Bottom Navigation (5 Tabs: Casino, Promotions, Deposit, Invite, Profile) */
         .bottom-nav {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            background: #181a22;
-            border-top: 1px solid #282c3a;
+            background: var(--surface-1);
+            border-top: 1px solid var(--border-subtle);
             display: flex;
             justify-content: space-around;
             align-items: center;
-            padding: 8px 4px;
+            padding: 7px 4px;
             z-index: 200;
         }
 
@@ -489,220 +689,316 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 4px;
+            gap: 3px;
             color: var(--text-muted);
-            font-size: 0.72rem;
-            font-weight: 600;
+            font-size: 0.68rem;
+            font-weight: 700;
             cursor: pointer;
-            padding: 4px 10px;
+            padding: 3px 8px;
         }
 
         .nav-item.active {
-            color: #d138a3;
+            color: var(--primary);
         }
 
         .nav-deposit-circle {
             background: var(--primary-grad);
-            color: #fff;
-            width: 44px;
-            height: 44px;
+            color: #05140b;
+            width: 42px;
+            height: 42px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.2rem;
-            margin-top: -18px;
-            box-shadow: 0 4px 12px rgba(209, 56, 163, 0.5);
+            font-size: 1.1rem;
+            margin-top: -16px;
+            box-shadow: 0 4px 12px rgba(23, 212, 102, 0.45);
         }
     </style>
 </head>
 <body>
 
-    <!-- 10. 3-Second Rotating True Games Splash Screen -->
+    <!-- 3-Second Rotating Splash Screen -->
     <div id="splash-screen">
-        <div class="spinning-logo">TRUE GAMES</div>
-        <p style="color:#8e92a4; margin-top:16px; font-size:0.85rem;">Loading Casino Arena...</p>
+        <div class="spinning-logo" id="splash-logo-box">
+            <img id="splash-custom-img" src="" alt="" style="display:none;">
+            <span id="splash-brand-text">CASSA BET</span>
+        </div>
+        <p style="color:var(--text-muted); margin-top:16px; font-size:0.85rem;">Loading Cassa Bet Casino Arena...</p>
     </div>
 
-    <!-- 4. Official Channel Force-Join Verification Gate -->
+    <!-- Official Channel Force-Join Verification Gate -->
     <div id="channel-gate">
         <div class="gate-card">
-            <i class="fa-brands fa-telegram" style="font-size: 3.5rem; color: #29b6f6; margin-bottom: 12px;"></i>
+            <i class="fa-brands fa-telegram" style="font-size: 3.4rem; color: #29b6f6; margin-bottom: 12px;"></i>
             <h2 style="margin-bottom: 8px;">Join Official Channel</h2>
-            <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 18px;">
-                ወደ True Game ለመግባት በመጀመሪያ ኦፊሴላዊ ቻናላችንን መቀላቀል (Join) አለብዎት። ቻናሉን ከለቀቁ (Unjoin) አፑ ይዘጋል።
+            <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 16px;">
+                ወደ Cassa Bet ለመግባት በመጀመሪያ ኦፊሴላዊ ቻናላችንን መቀላቀል (Join) አለብዎት። ቻናሉን ከለቀቁ (Unjoin) አፑ ይዘጋል።
             </p>
             <div id="channel-list-container" style="margin-bottom: 14px;">
                 <a href="https://t.me/true_games_official" target="_blank" class="btn-primary" style="display:block; text-decoration:none; margin-bottom:10px;">
                     <i class="fa-solid fa-paper-plane"></i> Join @true_games_official
                 </a>
             </div>
-            <button onclick="verifyChannelMembership()" class="btn-secondary" style="width:100%; border-color: #00e676; color: #00e676;">
+            <button onclick="verifyChannelMembership()" class="btn-secondary" style="width:100%; border-color: var(--primary); color: var(--primary);">
                 <i class="fa-solid fa-circle-check"></i> Verify Membership
             </button>
             <div id="channel-verify-status" class="alert-msg"></div>
         </div>
     </div>
 
+    <!-- Top APK Strip -->
+    <div class="apk-strip">
+        <div style="display:flex; align-items:center; gap:8px;">
+            <span style="background:rgba(23,212,102,0.18); color:var(--primary); padding:2px 6px; border-radius:6px; font-weight:800;">APK</span>
+            <span style="color:#d4e3da; font-weight:600;">የCassa መተግበሪያ ያውርዱ</span>
+        </div>
+        <button class="apk-badge-btn" onclick="tg.showAlert('Cassa Bet APK download started!')">
+            <i class="fa-solid fa-download"></i> አውርድ
+        </button>
+    </div>
+
     <!-- Top Header -->
     <div class="top-bar">
         <div class="brand-logo" onclick="switchPage('home')">
-            <span class="brand-badge" id="app-logo-badge">TG</span>
-            <span id="app-title-text">True Game</span>
+            <span class="brand-badge" id="app-logo-badge">CB</span>
+            <span id="app-title-text">Cassa Bet</span>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:7px;">
             <div class="wallet-pill">
-                <i class="fa-solid fa-rotate" style="color:#8e92a4; font-size:0.8rem;" onclick="refreshBalanceUI()"></i>
+                <i class="fa-solid fa-rotate" style="color:var(--primary); font-size:0.78rem; cursor:pointer;" onclick="refreshBalanceUI()"></i>
                 <span id="header-balance">10.00 ETB</span>
             </div>
             <button class="btn-deposit-top" onclick="switchPage('deposit')">+ Deposit</button>
         </div>
     </div>
 
-    <!-- 5. Admin Panel Button (Visible ONLY to 8319043148 & 8797798511) -->
+    <!-- Admin Panel Button (Visible ONLY to 8319043148 & 8797798511) -->
     <button id="admin-trigger-btn" onclick="switchPage('admin')">
         <i class="fa-solid fa-shield-halved"></i> ADMIN PANEL (OWNER CONTROL)
     </button>
 
-    <!-- Broadcast Banner Display -->
-    <div id="live-broadcast-banner" style="display:none; margin: 12px 16px 0; padding: 12px; border-radius: 12px; background: #232634; border-left: 4px solid #d138a3;">
-        <div style="font-size:0.75rem; color:#8e92a4; margin-bottom:4px;"><i class="fa-solid fa-bullhorn"></i> Official Announcement</div>
-        <div id="live-broadcast-text" style="font-weight:700; font-size:0.9rem;"></div>
+    <!-- Live Broadcast Banner Display -->
+    <div id="live-broadcast-banner" style="display:none; margin: 12px 14px 0; padding: 12px; border-radius: 12px; background: var(--card-bg); border-left: 4px solid var(--primary);">
+        <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:4px;"><i class="fa-solid fa-bullhorn"></i> Official Announcement</div>
+        <div id="live-broadcast-text" style="font-weight:700; font-size:0.88rem;"></div>
         <img id="live-broadcast-img" src="" style="display:none; width:100%; border-radius:8px; margin-top:8px; max-height:160px; object-fit:cover;">
     </div>
 
-    <!-- ================= HOME PAGE ================= -->
+    <!-- ================= CASINO / HOME PAGE ================= -->
     <div id="page-home" class="page-section active">
-        <div class="coupon-bar" onclick="redeemPromoPrompt()">
-            <div style="display:flex; align-items:center; gap:12px;">
-                <i class="fa-solid fa-ticket" style="font-size:1.3rem;"></i>
-                <div>
-                    <div style="font-weight:700; font-size:0.9rem;">Have a Coupon?</div>
-                    <div style="font-size:0.75rem; opacity:0.8;">Tap to redeem your bonus code</div>
+        <div class="hero-banner">
+            <span class="hero-tag" id="first-dep-banner-tag">FAST KENO • +25% FIRST DEPOSIT</span>
+            <h2 style="font-size:1.25rem; margin-bottom:3px;">CASSA BET ARENA</h2>
+            <p style="font-size:0.8rem; color:#c8ebd6;">10 ETB Welcome Bonus credited automatically!</p>
+        </div>
+
+        <!-- Quick Actions Row -->
+        <div class="quick-actions-grid">
+            <div class="quick-card" onclick="redeemPromoPrompt()">
+                <i class="fa-solid fa-ticket" style="color:#f5c84c; font-size:1.1rem; margin-bottom:4px;"></i>
+                <div style="font-size:0.72rem; font-weight:700;">Coupon</div>
+            </div>
+            <div class="quick-card" onclick="openGame('Lucky Spin')">
+                <i class="fa-solid fa-dharmachakra" style="color:#38bdf8; font-size:1.1rem; margin-bottom:4px;"></i>
+                <div style="font-size:0.72rem; font-weight:700;">Lucky Spin</div>
+            </div>
+            <div class="quick-card" onclick="switchPage('promotions')">
+                <span class="quick-badge">NEW</span>
+                <i class="fa-solid fa-coins" style="color:var(--primary); font-size:1.1rem; margin-bottom:4px;"></i>
+                <div style="font-size:0.72rem; font-weight:700;">Shamo</div>
+            </div>
+            <div class="quick-card" onclick="switchPage('profile')">
+                <span class="quick-badge">NEW</span>
+                <i class="fa-solid fa-crown" style="color:#f59e0b; font-size:1.1rem; margin-bottom:4px;"></i>
+                <div style="font-size:0.72rem; font-weight:700;">VIP</div>
+            </div>
+        </div>
+
+        <!-- Leaderboard & Countdown Strip -->
+        <div class="promo-strip-grid">
+            <div class="leaderboard-box" onclick="switchPage('promotions')">
+                <div style="font-size:0.78rem; font-weight:800;">Br 120,000</div>
+                <div style="font-size:0.68rem; color:#cbd5e1;">Daily Leaderboard</div>
+                <div style="font-size:0.68rem; color:#93c5fd; margin-top:4px;">+ 120,000 ETB 🏆</div>
+            </div>
+            <div class="timer-box" onclick="switchPage('promotions')">
+                <div style="font-size:0.7rem; font-weight:800; color:var(--primary);">የዕለቱ ስጦታ! 30,000 birr</div>
+                <div class="countdown-row">
+                    <div class="cd-cell"><div class="cd-num" id="cd-hrs">07</div><div class="cd-lbl">Hours</div></div>
+                    <div class="cd-cell"><div class="cd-num" id="cd-min">52</div><div class="cd-lbl">Min</div></div>
+                    <div class="cd-cell"><div class="cd-num" id="cd-sec">43</div><div class="cd-lbl">Sec</div></div>
                 </div>
             </div>
-            <i class="fa-solid fa-arrow-right"></i>
         </div>
 
-        <div class="hero-banner">
-            <span class="hero-tag" id="first-dep-banner-tag">+25% FIRST DEPOSIT BONUS</span>
-            <h2 style="font-size:1.3rem; margin-bottom:4px;">TRUE GAME ARENA</h2>
-            <p style="font-size:0.82rem; color:#d8b4d2;">10 ETB Welcome Bonus credited automatically!</p>
-        </div>
-
+        <!-- Recent Big Wins -->
         <div class="section-title">
-            <i class="fa-solid fa-trophy" style="color:#ffb300;"></i> Top Winners <span style="width:8px; height:8px; background:#00e676; border-radius:50%;"></span>
+            <span><i class="fa-solid fa-trophy" style="color:#f5c84c;"></i> Recent Big Wins</span>
+            <span style="font-size:0.7rem; color:var(--primary);">● LIVE</span>
         </div>
         <div class="winners-scroll">
             <div class="winner-card">
-                <div style="font-size:0.72rem; color:#8e92a4;">Aviator • x4.55</div>
-                <div style="color:#00e676; font-weight:800; font-size:0.95rem;">4,010 ETB</div>
-                <div style="font-size:0.7rem; color:#8e92a4;">0912****48</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Aviator • x4.55</div>
+                <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">Br 4,010</div>
+                <div style="font-size:0.68rem; color:var(--text-muted);">0912****48</div>
             </div>
             <div class="winner-card">
-                <div style="font-size:0.72rem; color:#8e92a4;">Withdrew • CBE</div>
-                <div style="color:#00e676; font-weight:800; font-size:0.95rem;">3,100 ETB</div>
-                <div style="font-size:0.7rem; color:#8e92a4;">0928****80</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Chicken Roast</div>
+                <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">Br 49.2k</div>
+                <div style="font-size:0.68rem; color:var(--text-muted);">abnor****</div>
             </div>
             <div class="winner-card">
-                <div style="font-size:0.72rem; color:#8e92a4;">JetX • x8.65</div>
-                <div style="color:#00e676; font-weight:800; font-size:0.95rem;">1,730 ETB</div>
-                <div style="font-size:0.7rem; color:#8e92a4;">0716****98</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Mines Pro</div>
+                <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">Br 43.5k</div>
+                <div style="font-size:0.68rem; color:var(--text-muted);">irrele****</div>
             </div>
         </div>
 
-        <div class="section-title">
-            <i class="fa-solid fa-gamepad" style="color:#d138a3;"></i> Featured Games
+        <!-- Lobby Filter & Search -->
+        <div class="category-tabs">
+            <div class="cat-pill active" onclick="filterGames('all', this)"><i class="fa-solid fa-house"></i> Lobby</div>
+            <div class="cat-pill" onclick="filterGames('hot', this)"><i class="fa-solid fa-fire"></i> Hot</div>
+            <div class="cat-pill" onclick="filterGames('popular', this)"><i class="fa-solid fa-trophy"></i> Popular</div>
+            <div class="cat-pill" onclick="filterGames('crash', this)"><i class="fa-solid fa-rocket"></i> Crash</div>
         </div>
+        <input type="text" id="game-search-input" class="form-input" placeholder="🔍 Find a Game..." oninput="searchGames()">
+
+        <!-- Games Grid -->
         <div class="games-grid" id="games-list-grid">
-            <div class="game-card" style="background:linear-gradient(180deg, #5c121b 0%, #1c1e26 100%);" onclick="openGame('Aviator')">
+            <div class="game-card" data-cat="hot crash popular" data-name="aviator" style="background:linear-gradient(180deg, #5c121b 0%, var(--card-bg) 100%);" onclick="openGame('Aviator')">
                 <div class="game-card-icon">✈️</div>
                 <div class="game-card-title">Aviator</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #103b28 0%, #1c1e26 100%);" onclick="openGame('Fast Keno')">
+            <div class="game-card" data-cat="hot popular" data-name="fast keno" style="background:linear-gradient(180deg, #0d4a28 0%, var(--card-bg) 100%);" onclick="openGame('Fast Keno')">
                 <div class="game-card-icon">🎱</div>
                 <div class="game-card-title">Fast Keno</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #692b0c 0%, #1c1e26 100%);" onclick="openGame('Chicken Road 2')">
+            <div class="game-card" data-cat="hot popular" data-name="chicken road 2" style="background:linear-gradient(180deg, #692b0c 0%, var(--card-bg) 100%);" onclick="openGame('Chicken Road 2')">
                 <div class="game-card-icon">🐔</div>
                 <div class="game-card-title">Chicken Road 2</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #112a4a 0%, #1c1e26 100%);" onclick="openGame('Rocket Star')">
+            <div class="game-card" data-cat="crash hot" data-name="rocket star" style="background:linear-gradient(180deg, #112a4a 0%, var(--card-bg) 100%);" onclick="openGame('Rocket Star')">
                 <div class="game-card-icon">🚀</div>
                 <div class="game-card-title">Rocket Star</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #543d09 0%, #1c1e26 100%);" onclick="openGame('Chicken Coin')">
+            <div class="game-card" data-cat="popular" data-name="chicken coin" style="background:linear-gradient(180deg, #543d09 0%, var(--card-bg) 100%);" onclick="openGame('Chicken Coin')">
                 <div class="game-card-icon">🪙</div>
                 <div class="game-card-title">Chicken Coin</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #1a237e 0%, #1c1e26 100%);" onclick="openGame('JetX')">
+            <div class="game-card" data-cat="crash popular" data-name="jetx" style="background:linear-gradient(180deg, #1a237e 0%, var(--card-bg) 100%);" onclick="openGame('JetX')">
                 <div class="game-card-icon">🛸</div>
                 <div class="game-card-title">JetX</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #334712 0%, #1c1e26 100%);" onclick="openGame('Habesha Fortune 5')">
+            <div class="game-card" data-cat="hot popular" data-name="habesha fortune 5" style="background:linear-gradient(180deg, #1b4d2e 0%, var(--card-bg) 100%);" onclick="openGame('Habesha Fortune 5')">
                 <div class="game-card-icon">👑</div>
-                <div class="game-card-title">Habesha Fortune</div>
+                <div class="game-card-title">Habesha Fortune 5</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #4a148c 0%, #1c1e26 100%);" onclick="openGame('Dragon Pearls')">
-                <div class="game-card-icon">🐉</div>
-                <div class="game-card-title">Dragon Pearls</div>
+            <div class="game-card" data-cat="hot" data-name="multi hot 5" style="background:linear-gradient(180deg, #0b4a26 0%, var(--card-bg) 100%);" onclick="openGame('Multi Hot 5')">
+                <div class="game-card-icon">🎰</div>
+                <div class="game-card-title">Multi Hot 5</div>
             </div>
-            <div class="game-card" style="background:linear-gradient(180deg, #263238 0%, #1c1e26 100%);" onclick="openGame('Mines')">
+            <div class="game-card" data-cat="crash hot" data-name="mines pro" style="background:linear-gradient(180deg, #172e47 0%, var(--card-bg) 100%);" onclick="openGame('Mines Pro')">
                 <div class="game-card-icon">💣</div>
                 <div class="game-card-title">Mines Pro</div>
             </div>
         </div>
     </div>
 
-    <!-- ================= DEPOSIT PAGE (6. Step 1 & Step 2 with 8-Rule SMS Verification) ================= -->
-    <div id="page-deposit" class="page-section">
-        <h2 style="margin-bottom:4px;"><i class="fa-solid fa-wallet" style="color:#d138a3;"></i> Deposit</h2>
-        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:16px;">Recharge and enjoy True Game</p>
+    <!-- ================= PROMOTIONS PAGE ================= -->
+    <div id="page-promotions" class="page-section">
+        <h2 style="margin-bottom:3px;">PROMOTIONS</h2>
+        <p style="color:var(--text-muted); font-size:0.82rem; margin-bottom:14px;">Get rewards for playing games</p>
 
-        <!-- Step 1: Select Method & Amount -->
+        <div class="sub-tab-bar">
+            <button class="sub-tab-btn active" id="btn-tab-promos" onclick="switchPromoTab('promos')"><i class="fa-solid fa-gift"></i> Promotions</button>
+            <button class="sub-tab-btn" id="btn-tab-history" onclick="switchPromoTab('history')"><i class="fa-solid fa-clock-rotate-left"></i> Bonus History</button>
+        </div>
+
+        <div id="promo-content-list">
+            <div class="deposit-box" style="margin-bottom:12px;">
+                <span class="hero-tag">+25% BONUS</span>
+                <h3 style="font-size:1rem; margin-bottom:4px;">First Deposit Boost</h3>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Recharge your Cassa Bet wallet and receive a 25% bonus on your first deposit.</p>
+                <button class="btn-primary" onclick="switchPage('deposit')">Deposit Now</button>
+            </div>
+
+            <div class="deposit-box" style="margin-bottom:14px;">
+                <h3 style="font-size:1rem; margin-bottom:4px;">Coupon Code Redemption</h3>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Have a promo code? Tap below to claim instant ETB bonus.</p>
+                <button class="btn-secondary" style="width:100%;" onclick="redeemPromoPrompt()">Redeem Coupon</button>
+            </div>
+        </div>
+
+        <div id="promo-content-history" style="display:none;">
+            <div class="deposit-box">
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+                    <span style="font-weight:700; font-size:0.88rem;">Welcome Bonus</span>
+                    <span style="color:var(--primary); font-weight:800;">+10.00 ETB</span>
+                </div>
+                <div style="font-size:0.75rem; color:var(--text-muted);">Credited automatically on join</div>
+            </div>
+        </div>
+
+        <div style="font-size:0.72rem; font-weight:800; color:var(--text-muted); letter-spacing:1px; margin-bottom:8px;">GET HELP</div>
+        <div class="deposit-box" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openSupport()">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:36px; height:36px; border-radius:50%; background:rgba(23,212,102,0.16); color:var(--primary); display:flex; align-items:center; justify-content:center;">
+                    <i class="fa-solid fa-headset"></i>
+                </div>
+                <span style="font-weight:800; font-size:0.9rem;">Contact us</span>
+            </div>
+            <i class="fa-solid fa-arrow-right" style="color:var(--text-muted);"></i>
+        </div>
+    </div>
+
+    <!-- ================= DEPOSIT PAGE (Step 1 & Step 2 with 8-Rule SMS Verification) ================= -->
+    <div id="page-deposit" class="page-section">
+        <h2 style="margin-bottom:3px;"><i class="fa-solid fa-wallet" style="color:var(--primary);"></i> Deposit</h2>
+        <p style="color:var(--text-muted); font-size:0.82rem; margin-bottom:14px;">Recharge and enjoy Cassa Bet</p>
+
         <div id="deposit-step-1">
-            <label style="font-size:0.85rem; color:var(--text-muted);">Select Deposit Method</label>
+            <label style="font-size:0.82rem; color:var(--text-muted);">Select Deposit Method</label>
             <div class="bank-grid" id="deposit-methods-grid">
                 <div class="bank-option selected" onclick="selectDepositMethod('Telebirr', '0905295422', 'Amanuel', this)">
                     <div class="bank-logo-box logo-telebirr">TB</div>
                     <div>
-                        <div style="font-weight:700; font-size:0.9rem;">Telebirr</div>
-                        <div style="font-size:0.72rem; color:#8e92a4;">Instant Auto</div>
+                        <div style="font-weight:700; font-size:0.88rem;">Telebirr</div>
+                        <div style="font-size:0.7rem; color:var(--text-muted);">Instant Auto</div>
                     </div>
                 </div>
                 <div class="bank-option" onclick="selectDepositMethod('CBE', '1000406976843', 'Amanuel Derso', this)">
                     <div class="bank-logo-box logo-cbe">CBE</div>
                     <div>
-                        <div style="font-weight:700; font-size:0.9rem;">CBE Bank</div>
-                        <div style="font-size:0.72rem; color:#8e92a4;">Commercial Bank</div>
+                        <div style="font-weight:700; font-size:0.88rem;">CBE Bank</div>
+                        <div style="font-size:0.7rem; color:var(--text-muted);">Commercial Bank</div>
                     </div>
                 </div>
             </div>
 
-            <label style="font-size:0.85rem; color:var(--text-muted);">Enter Amount (ETB)</label>
+            <label style="font-size:0.82rem; color:var(--text-muted);">Enter Amount (ETB)</label>
             <input type="number" id="deposit-amount-input" class="form-input" placeholder="Min 20 ETB - Max 75,000 ETB" value="100">
 
             <button class="btn-primary" onclick="goToDepositStep2()">Next <i class="fa-solid fa-arrow-right"></i></button>
         </div>
 
-        <!-- Step 2: Account Copy & Transaction SMS Verification -->
         <div id="deposit-step-2" style="display:none;">
             <div class="deposit-box">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                    <span style="font-size:1.4rem; font-weight:900;" id="dep-summary-amount">100 ETB</span>
-                    <span style="background:rgba(255,179,0,0.2); color:#ffb300; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:700;">● Awaiting Payment</span>
+                    <span style="font-size:1.35rem; font-weight:900;" id="dep-summary-amount">100 ETB</span>
+                    <span style="background:rgba(245,200,76,0.18); color:#f5c84c; padding:4px 10px; border-radius:20px; font-size:0.72rem; font-weight:800;">● Awaiting Payment</span>
                 </div>
 
-                <p style="font-size:0.85rem; font-weight:700; margin-bottom:6px;">
+                <p style="font-size:0.84rem; font-weight:700; margin-bottom:6px;">
                     1. Send money to this <span id="dep-method-label">Telebirr</span> account:
                 </p>
                 <div class="copy-box">
                     <div>
-                        <div style="font-size:0.7rem; color:#8e92a4;">ACCOUNT NUMBER & NAME</div>
-                        <div style="font-weight:800; font-size:1.05rem; letter-spacing:0.5px;" id="dep-receiver-number">0905295422</div>
-                        <div style="font-size:0.82rem; color:#00e676; font-weight:700;" id="dep-receiver-name">Amanuel</div>
+                        <div style="font-size:0.68rem; color:var(--text-muted);">ACCOUNT NUMBER & NAME</div>
+                        <div style="font-weight:800; font-size:1rem; letter-spacing:0.5px;" id="dep-receiver-number">0905295422</div>
+                        <div style="font-size:0.8rem; color:var(--primary); font-weight:700;" id="dep-receiver-name">Amanuel</div>
                     </div>
-                    <button class="btn-primary" style="width:auto; padding:8px 14px; font-size:0.82rem;" onclick="copyReceiverAccount()">
+                    <button class="btn-primary" style="width:auto; padding:8px 14px; font-size:0.8rem;" onclick="copyReceiverAccount()">
                         <i class="fa-regular fa-copy"></i> Copy
                     </button>
                 </div>
@@ -711,10 +1007,9 @@
                     Transaction <i class="fa-solid fa-receipt"></i>
                 </button>
 
-                <!-- Transaction SMS Paste Section -->
-                <div id="sms-verification-area" style="display:none; margin-top:14px; border-top:1px solid #2e3242; padding-top:14px;">
-                    <p style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">2. Paste the confirmation SMS</p>
-                    <p style="font-size:0.75rem; color:#8e92a4; margin-bottom:8px;">ከባንክ ወይም ከቴሌብር የደረሰዎትን ሙሉ የSMS መልዕክት እዚህ ውስጥ Paste ያድርጉ።</p>
+                <div id="sms-verification-area" style="display:none; margin-top:14px; border-top:1px solid var(--border-subtle); padding-top:14px;">
+                    <p style="font-size:0.84rem; font-weight:700; margin-bottom:4px;">2. Paste the confirmation SMS</p>
+                    <p style="font-size:0.74rem; color:var(--text-muted); margin-bottom:8px;">ከባንክ ወይም ከቴሌብር የደረሰዎትን ሙሉ የSMS መልዕክት እዚህ ውስጥ Paste ያድርጉ።</p>
                     <textarea id="sms-paste-input" class="form-input" rows="4" placeholder="Paste full confirmation SMS here..."></textarea>
                     
                     <div style="display:flex; gap:10px;">
@@ -730,80 +1025,139 @@
         </div>
     </div>
 
-    <!-- ================= WITHDRAW PAGE (3. All 5 Banks with Custom Logos) ================= -->
-    <div id="page-withdraw" class="page-section">
-        <h2 style="margin-bottom:4px;"><i class="fa-solid fa-money-bill-transfer" style="color:#d138a3;"></i> Withdraw</h2>
-        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:14px;">Withdraw your funds easily and securely</p>
-
-        <div class="copy-box" style="border-style:solid; margin-bottom:16px;">
-            <span style="color:#8e92a4; font-size:0.85rem;">Available Balance</span>
-            <span style="font-weight:900; font-size:1.1rem; color:#00e676;" id="withdraw-avail-bal">10.00 ETB</span>
-        </div>
-
-        <label style="font-size:0.85rem; color:var(--text-muted);">Select A Bank</label>
-        <div class="bank-grid">
-            <div class="bank-option selected" onclick="selectWithdrawBank('CBE', this)">
-                <div class="bank-logo-box logo-cbe">CBE</div>
-                <div style="font-weight:700; font-size:0.88rem;">CBE</div>
-            </div>
-            <div class="bank-option" onclick="selectWithdrawBank('Telebirr', this)">
-                <div class="bank-logo-box logo-telebirr">TB</div>
-                <div style="font-weight:700; font-size:0.88rem;">Telebirr</div>
-            </div>
-            <div class="bank-option" onclick="selectWithdrawBank('Awash', this)">
-                <div class="bank-logo-box logo-awash">AW</div>
-                <div style="font-weight:700; font-size:0.88rem;">Awash</div>
-            </div>
-            <div class="bank-option" onclick="selectWithdrawBank('Tsedey', this)">
-                <div class="bank-logo-box logo-tsedey">TS</div>
-                <div style="font-weight:700; font-size:0.88rem;">Tsedey</div>
-            </div>
-            <div class="bank-option" onclick="selectWithdrawBank('Abay', this)">
-                <div class="bank-logo-box logo-abay">AB</div>
-                <div style="font-weight:700; font-size:0.88rem;">Abay</div>
+    <!-- ================= INVITE & WITHDRAW PAGE ================= -->
+    <div id="page-invite" class="page-section">
+        <div class="deposit-box" style="background:linear-gradient(135deg, #0d2e1b 0%, var(--card-bg) 100%); margin-bottom:12px;">
+            <h2 style="font-size:1.25rem; margin-bottom:6px;">Invite friends. Earn Br 100.</h2>
+            <p style="font-size:0.8rem; color:#c8ebd6; margin-bottom:12px;">You earn Br 100 when a new friend makes their first external deposit, then claim it to your wallet.</p>
+            <div style="display:flex; gap:8px;">
+                <button class="btn-primary" style="flex:1;" onclick="copyRefLink()"><i class="fa-solid fa-share-nodes"></i> Invite friends</button>
+                <button class="btn-secondary" style="padding:0 14px;" onclick="copyRefLink()"><i class="fa-regular fa-copy"></i></button>
             </div>
         </div>
 
-        <input type="text" id="wd-account-num" class="form-input" placeholder="Enter an account number">
-        <input type="text" id="wd-account-name" class="form-input" placeholder="Enter account holder name">
-        <input type="number" id="wd-amount" class="form-input" placeholder="Enter amount (Min 50 ETB)">
+        <div class="partner-banner">
+            <div style="font-size:0.68rem; font-weight:900; letter-spacing:0.8px; opacity:0.85;">CASSA PARTNERS</div>
+            <h3 style="font-size:1.15rem; font-weight:900; margin:4px 0;">Become a Cassa Partner</h3>
+            <p style="font-size:0.78rem; margin-bottom:10px; font-weight:600;">Unlock affiliate commissions, grow your network, and earn when your players wager.</p>
+            <button onclick="openSupport()" style="background:#141715; color:#fff; border:none; padding:9px 14px; border-radius:10px; font-weight:800; font-size:0.8rem; cursor:pointer;">
+                Become a partner <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </button>
+        </div>
 
-        <button class="btn-primary" onclick="submitWithdraw()">Withdraw</button>
-        <div id="withdraw-result" class="alert-msg"></div>
-    </div>
-
-    <!-- ================= PROFILE & LEADERBOARD PAGE ================= -->
-    <div id="page-profile" class="page-section">
-        <div class="deposit-box" style="margin-bottom:16px;">
-            <div style="display:flex; align-items:center; gap:12px;">
-                <div style="width:50px; height:50px; border-radius:14px; background:var(--primary-grad); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:900;">TG</div>
+        <div class="deposit-box" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
                 <div>
-                    <h3 id="prof-name">Player</h3>
-                    <div style="font-size:0.8rem; color:#8e92a4;" id="prof-id">ID: Loading...</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">READY TO CLAIM</div>
+                    <div style="font-size:1.3rem; font-weight:900; color:var(--primary);">Br 0</div>
+                    <div style="font-size:0.74rem; color:var(--text-muted);">Already claimed: Br 0</div>
+                </div>
+                <button class="btn-secondary" onclick="tg.showAlert('Nothing to claim yet!')">Nothing to claim</button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
+                <span style="font-size:0.75rem; font-weight:800; color:var(--text-muted);">OVERVIEW</span>
+                <span style="font-size:0.75rem; font-weight:700; color:var(--primary); cursor:pointer;" onclick="refreshBalanceUI()"><i class="fa-solid fa-rotate"></i> Refresh</span>
+            </div>
+
+            <div class="stats-3-grid">
+                <div class="stat-mini-card"><div style="font-weight:900;">0</div><div style="font-size:0.68rem; color:var(--text-muted);">Total referrals</div></div>
+                <div class="stat-mini-card"><div style="font-weight:900;">0</div><div style="font-size:0.68rem; color:var(--text-muted);">Active referrals</div></div>
+                <div class="stat-mini-card"><div style="font-weight:900; color:var(--primary);">Br 0</div><div style="font-size:0.68rem; color:var(--text-muted);">Total bonus earned</div></div>
+            </div>
+        </div>
+
+        <!-- Withdraw Section inside Wallet/Invite Flow -->
+        <div class="deposit-box">
+            <h3 style="margin-bottom:4px;"><i class="fa-solid fa-money-bill-transfer" style="color:var(--primary);"></i> Withdraw Funds</h3>
+            <div class="copy-box" style="border-style:solid; margin-bottom:12px;">
+                <span style="color:var(--text-muted); font-size:0.82rem;">Withdrawable Balance</span>
+                <span style="font-weight:900; font-size:1.05rem; color:var(--primary);" id="withdraw-avail-bal">10.00 ETB</span>
+            </div>
+
+            <label style="font-size:0.8rem; color:var(--text-muted);">Select A Bank</label>
+            <div class="bank-grid">
+                <div class="bank-option selected" onclick="selectWithdrawBank('CBE', this)">
+                    <div class="bank-logo-box logo-cbe">CBE</div>
+                    <div style="font-weight:700; font-size:0.85rem;">CBE</div>
+                </div>
+                <div class="bank-option" onclick="selectWithdrawBank('Telebirr', this)">
+                    <div class="bank-logo-box logo-telebirr">TB</div>
+                    <div style="font-weight:700; font-size:0.85rem;">Telebirr</div>
+                </div>
+                <div class="bank-option" onclick="selectWithdrawBank('Awash', this)">
+                    <div class="bank-logo-box logo-awash">AW</div>
+                    <div style="font-weight:700; font-size:0.85rem;">Awash</div>
+                </div>
+                <div class="bank-option" onclick="selectWithdrawBank('Tsedey', this)">
+                    <div class="bank-logo-box logo-tsedey">TS</div>
+                    <div style="font-weight:700; font-size:0.85rem;">Tsedey</div>
+                </div>
+                <div class="bank-option" onclick="selectWithdrawBank('Abay', this)">
+                    <div class="bank-logo-box logo-abay">AB</div>
+                    <div style="font-weight:700; font-size:0.85rem;">Abay</div>
                 </div>
             </div>
-        </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
-            <button class="btn-primary" onclick="switchPage('deposit')"><i class="fa-solid fa-plus"></i> Deposit</button>
-            <button class="btn-secondary" onclick="switchPage('withdraw')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw</button>
+            <input type="text" id="wd-account-num" class="form-input" placeholder="Enter an account number">
+            <input type="text" id="wd-account-name" class="form-input" placeholder="Enter account holder name">
+            <input type="number" id="wd-amount" class="form-input" placeholder="Enter amount (Min 50 ETB)">
+
+            <button class="btn-primary" onclick="submitWithdraw()">Withdraw</button>
+            <div id="withdraw-result" class="alert-msg"></div>
+        </div>
+    </div>
+
+    <!-- ================= PROFILE & MY WALLET PAGE ================= -->
+    <div id="page-profile" class="page-section">
+        <div class="deposit-box" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div>
+                    <div style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">MY WALLET</div>
+                    <h3 id="prof-name" style="margin-top:2px;">Player</h3>
+                    <div style="font-size:0.78rem; color:var(--text-muted);" id="prof-id">ID: Loading...</div>
+                </div>
+                <div style="width:46px; height:46px; border-radius:12px; background:rgba(23,212,102,0.16); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:900;">Br</div>
+            </div>
+
+            <div class="copy-box" style="border-style:solid; background:#0d1a12;">
+                <div>
+                    <div style="font-size:0.7rem; color:var(--text-muted);">TOTAL BALANCE</div>
+                    <div style="font-size:1.4rem; font-weight:900; color:var(--primary);" id="profile-total-bal">ETB 10.00</div>
+                </div>
+                <span style="background:rgba(23,212,102,0.15); color:var(--primary); padding:4px 8px; border-radius:8px; font-size:0.72rem; font-weight:800;">ACTIVE</span>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+                <button class="btn-primary" onclick="switchPage('deposit')"><i class="fa-solid fa-plus"></i> Deposit</button>
+                <button class="btn-secondary" onclick="switchPage('invite')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw</button>
+            </div>
         </div>
 
         <div class="deposit-box">
-            <h4 style="margin-bottom:8px;">VIP & Referral Program</h4>
-            <p style="font-size:0.82rem; color:#8e92a4; margin-bottom:10px;">Invite friends to True Game and earn commission on every deposit!</p>
-            <button class="btn-secondary" style="width:100%;" onclick="copyRefLink()"><i class="fa-solid fa-share-nodes"></i> Copy Invite Link</button>
+            <h4 style="margin-bottom:10px; font-size:0.85rem; color:var(--text-muted);">RECENT TRANSACTIONS</h4>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--border-subtle); margin-bottom:10px;">
+                <div>
+                    <div style="font-weight:800; font-size:0.86rem;">Welcome Bonus</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted);">Provider: Cassa Bet</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="color:var(--primary); font-weight:800; font-size:0.88rem;">+ETB 10.00</div>
+                    <div style="font-size:0.68rem; color:var(--primary);">COMPLETED</div>
+                </div>
+            </div>
+            <button class="btn-secondary" style="width:100%;" onclick="openSupport()"><i class="fa-solid fa-headset"></i> Support & Help</button>
         </div>
     </div>
 
-    <!-- ================= 5 & 9. ADMIN PANEL (OWNERS ONLY: 8319043148 & 8797798511) ================= -->
+    <!-- ================= ADMIN PANEL (OWNERS ONLY: 8319043148 & 8797798511) ================= -->
     <div id="page-admin" class="page-section">
-        <h2 style="margin-bottom:12px; color:#ff5252;"><i class="fa-solid fa-crown"></i> True Game Admin Control</h2>
+        <h2 style="margin-bottom:12px; color:#ff6b84;"><i class="fa-solid fa-crown"></i> Cassa Bet Admin Control</h2>
 
         <div class="admin-grid">
             <button class="admin-tab-btn active" onclick="openAdminTab('broadcast', this)"><i class="fa-solid fa-bullhorn"></i> Broadcast</button>
             <button class="admin-tab-btn" onclick="openAdminTab('statics', this)"><i class="fa-solid fa-users"></i> Statics & Users</button>
-            <button class="admin-tab-btn" onclick="openAdminTab('gamecontrol', this)"><i class="fa-solid fa-gamepad"></i> Game Control & Injector</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('gamecontrol', this)"><i class="fa-solid fa-gamepad"></i> Game Control & Logo</button>
             <button class="admin-tab-btn" onclick="openAdminTab('crashcontrol', this)"><i class="fa-solid fa-plane-up"></i> Crash / Aviator Control</button>
             <button class="admin-tab-btn" onclick="openAdminTab('bonus', this)"><i class="fa-solid fa-gift"></i> Bonus & Channels</button>
             <button class="admin-tab-btn" onclick="openAdminTab('theme', this)"><i class="fa-solid fa-palette"></i> Deposit & Theme</button>
@@ -818,7 +1172,7 @@
             </select>
             <textarea id="bc-message" class="form-input" rows="3" placeholder="Write announcement message..."></textarea>
             <input type="text" id="bc-photo-url" class="form-input" placeholder="Photo URL (if Photo selected)">
-            <label style="font-size:0.8rem; color:#8e92a4;">Text Color:</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">Text Color:</label>
             <input type="color" id="bc-color" value="#ffffff" style="width:100%; height:40px; border:none; border-radius:8px; margin-bottom:12px;">
             <button class="btn-primary" onclick="sendAdminBroadcast()"><i class="fa-solid fa-paper-plane"></i> Send Broadcast</button>
         </div>
@@ -828,18 +1182,18 @@
             <h4 style="margin-bottom:8px;">Customer Statics & Balance Control</h4>
             <div class="copy-box" style="border-style:solid;">
                 <span>Total Registered Users:</span>
-                <strong id="stat-total-users" style="color:#00e676;">1,428</strong>
+                <strong id="stat-total-users" style="color:var(--primary);">1,428</strong>
             </div>
-            <label style="font-size:0.8rem; color:#8e92a4;">Select / Search User ID:</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">Select / Search User ID:</label>
             <input type="text" id="stat-target-uid" class="form-input" placeholder="Enter User Telegram ID">
             <input type="number" id="stat-amount" class="form-input" placeholder="Amount (ETB)">
             <div style="display:flex; gap:10px;">
-                <button class="btn-primary" style="background:#00c853;" onclick="adminAdjustBalance('add')">+ Add Balance</button>
-                <button class="btn-primary" style="background:#ff1744;" onclick="adminAdjustBalance('sub')">- Deduct Balance</button>
+                <button class="btn-primary" onclick="adminAdjustBalance('add')">+ Add Balance</button>
+                <button class="btn-primary" style="background:#ff3b5c; color:#fff;" onclick="adminAdjustBalance('sub')">- Deduct Balance</button>
             </div>
         </div>
 
-        <!-- 3. Game Control & Injector Code Subpanel -->
+        <!-- 3. Game Control, Injector & Gallery Logo Uploader for ALL Places -->
         <div id="admin-tab-gamecontrol" class="admin-subpanel">
             <h4 style="margin-bottom:10px;">Game Control & Injector Code</h4>
             <select id="gc-select-game" class="form-input">
@@ -849,24 +1203,35 @@
                 <option value="Rocket Star">Rocket Star</option>
                 <option value="JetX">JetX</option>
             </select>
-            <label style="font-size:0.8rem; color:#8e92a4;">Injector Code (Custom Logic / RTP / Multiplier Script):</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">Injector Code (Custom Logic / RTP / Multiplier Script):</label>
             <textarea id="gc-injector-code" class="form-input" rows="3" placeholder="Paste injector code e.g. { rtp: 96, maxCrash: 15.5 }"></textarea>
-            <button class="btn-primary" style="margin-bottom:14px;" onclick="applyGameInjector()">Apply Injector Code</button>
+            <button class="btn-primary" style="margin-bottom:16px;" onclick="applyGameInjector()">Apply Injector Code</button>
 
-            <h4 style="margin-bottom:8px;">App Name & Logo Changer</h4>
-            <input type="text" id="gc-new-name" class="form-input" placeholder="App Name (e.g. True Game)">
-            <input type="text" id="gc-new-logo" class="form-input" placeholder="Logo Badge Text (e.g. TG)">
-            <button class="btn-secondary" style="width:100%;" onclick="updateBrandIdentity()">Save Name & Logo</button>
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-images" style="color:var(--primary);"></i> App Name & Logo Changer (Gallery Upload Applies Everywhere)</h4>
+            <input type="text" id="gc-new-name" class="form-input" placeholder="App Name (e.g. Cassa Bet)">
+            <input type="text" id="gc-new-logo" class="form-input" placeholder="Fallback Badge Text if no image (e.g. CB)">
+
+            <label style="font-size:0.8rem; color:var(--primary); font-weight:700; display:block; margin-bottom:6px;">
+                Upload Logo from Gallery (Applies to Header, Splash Screen & All Cards):
+            </label>
+            <input type="file" id="admin-gallery-logo-file" accept="image/*" class="form-input" onchange="previewGalleryLogo(this)">
+
+            <div id="gallery-logo-preview-wrap" style="display:none; align-items:center; gap:10px; margin-bottom:12px; background:var(--surface-1); padding:10px; border-radius:12px;">
+                <img id="gallery-logo-preview-img" src="" style="width:44px; height:44px; border-radius:10px; object-fit:cover; border:1px solid var(--primary);">
+                <span style="font-size:0.78rem; color:var(--primary); font-weight:700;">Gallery logo ready</span>
+            </div>
+
+            <button class="btn-primary" onclick="updateBrandIdentity()">Save Name & Apply Logo Everywhere</button>
         </div>
 
         <!-- 4. Crash / Aviator Game Control Subpanel -->
         <div id="admin-tab-crashcontrol" class="admin-subpanel">
             <h4 style="margin-bottom:10px;">Crash & Aviator Live Control</h4>
             <div class="copy-box" style="border-style:solid;">
-                <span>Aviator Status: <strong style="color:#00e676;">ACTIVE</strong></span>
+                <span>Aviator Status: <strong style="color:var(--primary);">ACTIVE</strong></span>
                 <span>Mode: <strong id="crash-mode-display">Normal RNG</strong></span>
             </div>
-            <label style="font-size:0.8rem; color:#8e92a4;">Set Next Crash Multiplier (e.g., 1.20 or 25.00):</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">Set Next Crash Multiplier (e.g., 1.20 or 25.00):</label>
             <input type="number" step="0.1" id="admin-next-crash" class="form-input" placeholder="Force crash at e.g. 2.50x">
             <button class="btn-primary" onclick="setForcedCrashMultiplier()">Lock Next Multiplier</button>
         </div>
@@ -874,9 +1239,9 @@
         <!-- 5. Bonus & Channels Management Subpanel -->
         <div id="admin-tab-bonus" class="admin-subpanel">
             <h4 style="margin-bottom:8px;">Welcome & First Deposit Bonus</h4>
-            <label style="font-size:0.8rem; color:#8e92a4;">Welcome Bonus (ETB):</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">Welcome Bonus (ETB):</label>
             <input type="number" id="admin-welcome-bonus" class="form-input" value="10">
-            <label style="font-size:0.8rem; color:#8e92a4;">First Deposit Bonus (%):</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">First Deposit Bonus (%):</label>
             <input type="number" id="admin-first-dep-bonus" class="form-input" value="25">
             <button class="btn-primary" style="margin-bottom:14px;" onclick="saveBonusSettings()">Update Bonuses</button>
 
@@ -893,8 +1258,8 @@
             <input type="text" id="new-dep-holder" class="form-input" placeholder="Account Holder Name">
             <button class="btn-primary" style="margin-bottom:14px;" onclick="addNewDepositMethod()">+ Add Deposit Method</button>
 
-            <h4 style="margin-bottom:8px;">Casino Medrek (Arena) Color</h4>
-            <input type="color" id="casino-bg-picker" value="#121318" style="width:100%; height:45px; border:none; border-radius:10px; margin-bottom:10px;">
+            <h4 style="margin-bottom:8px;">Casino Arena Color</h4>
+            <input type="color" id="casino-bg-picker" value="#060907" style="width:100%; height:45px; border:none; border-radius:10px; margin-bottom:10px;">
             <button class="btn-secondary" style="width:100%;" onclick="changeCasinoColor()">Apply Arena Color</button>
         </div>
     </div>
@@ -909,38 +1274,37 @@
         <div class="crash-screen">
             <div style="font-size:2.5rem; margin-bottom:6px;" id="plane-emoji">✈️</div>
             <div class="multiplier-text" id="game-multiplier">1.00x</div>
-            <div id="game-status-msg" style="font-size:0.85rem; color:#8e92a4; margin-top:6px;">Place your bet to fly!</div>
+            <div id="game-status-msg" style="font-size:0.85rem; color:var(--text-muted); margin-top:6px;">Place your bet to fly!</div>
         </div>
 
         <div class="deposit-box">
-            <label style="font-size:0.8rem; color:#8e92a4;">Bet Amount (ETB)</label>
+            <label style="font-size:0.8rem; color:var(--text-muted);">Bet Amount (ETB)</label>
             <input type="number" id="bet-amount-input" class="form-input" value="10" min="5">
             <button id="game-action-btn" class="btn-primary" onclick="handleGameAction()">BET & FLY</button>
         </div>
     </div>
 
-    <!-- Bottom Navigation Bar (Matches Screenshot) -->
+    <!-- Bottom Navigation Bar (Casino, Promotions, Deposit, Invite, Profile) -->
     <div class="bottom-nav">
         <div class="nav-item active" onclick="switchPage('home', this)">
-            <i class="fa-solid fa-house"></i>
-            <span>Home</span>
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Casino</span>
         </div>
-        <div class="nav-item" onclick="switchPage('profile', this)">
+        <div class="nav-item" onclick="switchPage('promotions', this)">
             <i class="fa-solid fa-gift"></i>
-            <span>Promo</span>
-        </div>
-        <!-- 4. Direct Link to Support ID 8319043148 -->
-        <div class="nav-item" onclick="openSupport()">
-            <i class="fa-solid fa-headset"></i>
-            <span>Support</span>
-        </div>
-        <div class="nav-item" onclick="switchPage('profile', this)">
-            <i class="fa-solid fa-user"></i>
-            <span>Profile</span>
+            <span>Promotions</span>
         </div>
         <div class="nav-item" onclick="switchPage('deposit', this)">
-            <div class="nav-deposit-circle"><i class="fa-solid fa-plus"></i></div>
+            <div class="nav-deposit-circle"><i class="fa-solid fa-wallet"></i></div>
             <span>Deposit</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('invite', this)">
+            <i class="fa-solid fa-user-group"></i>
+            <span>Invite</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('profile', this)">
+            <i class="fa-regular fa-user"></i>
+            <span>Profile</span>
         </div>
     </div>
 
@@ -958,33 +1322,61 @@
         let currentUser = {
             id: tg.initDataUnsafe?.user?.id || 8319043148,
             name: tg.initDataUnsafe?.user?.first_name || "Player",
-            balance: parseFloat(localStorage.getItem('tg_balance')) || 10.00, // 7. Welcome bonus 10 birr
-            firstDepositDone: localStorage.getItem('tg_first_dep') === 'true',
-            usedTxIds: JSON.parse(localStorage.getItem('tg_used_tx') || '[]')
+            balance: parseFloat(localStorage.getItem('cb_balance')) || 10.00,
+            firstDepositDone: localStorage.getItem('cb_first_dep') === 'true',
+            usedTxIds: JSON.parse(localStorage.getItem('cb_used_tx') || '[]')
         };
 
         // App Config State
         let appConfig = {
             welcomeBonus: 10,
-            firstDepPercent: 25, // 8. First deposit 25%
-            forcedCrash: null
+            firstDepPercent: 25,
+            forcedCrash: null,
+            customLogoUrl: localStorage.getItem('cb_custom_logo') || ''
         };
 
+        let pendingGalleryLogoDataUrl = appConfig.customLogoUrl;
         let selectedDep = { method: 'Telebirr', account: '0905295422', name: 'Amanuel', amount: 100 };
         let selectedWdBank = 'CBE';
+
+        // Apply custom logo across Header, Splash, and Game Cards
+        function applyLogoEverywhere(logoUrl, badgeText) {
+            const headerBadge = document.getElementById('app-logo-badge');
+            const splashImg = document.getElementById('splash-custom-img');
+
+            if (logoUrl) {
+                headerBadge.innerHTML = `<img src="${logoUrl}" alt="Logo">`;
+                splashImg.src = logoUrl;
+                splashImg.style.display = 'inline-block';
+
+                document.querySelectorAll('.game-card').forEach(card => {
+                    let miniTag = card.querySelector('.card-custom-logo');
+                    if (!miniTag) {
+                        miniTag = document.createElement('img');
+                        miniTag.className = 'card-custom-logo';
+                        miniTag.style.cssText = 'position:absolute; top:7px; left:7px; width:22px; height:22px; border-radius:6px; object-fit:cover; border:1px solid rgba(23,212,102,0.7); z-index:3;';
+                        card.appendChild(miniTag);
+                    }
+                    miniTag.src = logoUrl;
+                });
+            } else if (badgeText) {
+                headerBadge.innerText = badgeText;
+                splashImg.style.display = 'none';
+            }
+        }
 
         // Initialize App
         window.onload = () => {
             document.getElementById('prof-name').innerText = currentUser.name;
             document.getElementById('prof-id').innerText = "ID: " + currentUser.id;
             refreshBalanceUI();
+            applyLogoEverywhere(appConfig.customLogoUrl, 'CB');
 
-            // Check Admin Access
             if (ADMIN_IDS.includes(Number(currentUser.id))) {
                 document.getElementById('admin-trigger-btn').style.display = 'block';
             }
 
-            // 10. 3-Second Rotating Splash Screen
+            // 3-Second Rotating Splash Screen
             setTimeout(() => {
                 const splash = document.getElementById('splash-screen');
                 splash.style.opacity = '0';
@@ -995,7 +1387,7 @@
             }, 3000);
         };
 
-        // 4. Real-Time Telegram Bot API Channel Membership Check
+        // Real-Time Telegram Bot API Channel Membership Check
         async function checkChannelMembershipOnEntry() {
             const isVerified = await fetchTelegramMemberStatus(currentUser.id);
             if (!isVerified) {
@@ -1015,7 +1407,7 @@
             const isMember = await fetchTelegramMemberStatus(currentUser.id);
             if (isMember) {
                 statusBox.className = 'alert-msg alert-success';
-                statusBox.innerHTML = '✅ Successful! Welcome to True Game.';
+                statusBox.innerHTML = '✅ Successful! Welcome to Cassa Bet.';
                 setTimeout(() => {
                     document.getElementById('channel-gate').style.display = 'none';
                 }, 1000);
@@ -1039,7 +1431,6 @@
             }
         }
 
-        // Re-check channel membership when user returns to Mini App
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "visible") {
                 checkChannelMembershipOnEntry();
@@ -1056,18 +1447,44 @@
             }
         }
 
-        // 4. Support Button -> Direct to 8319043148
+        function switchPromoTab(tab) {
+            const isPromos = tab === 'promos';
+            document.getElementById('btn-tab-promos').classList.toggle('active', isPromos);
+            document.getElementById('btn-tab-history').classList.toggle('active', !isPromos);
+            document.getElementById('promo-content-list').style.display = isPromos ? 'block' : 'none';
+            document.getElementById('promo-content-history').style.display = isPromos ? 'none' : 'block';
+        }
+
         function openSupport() {
             tg.openTelegramLink(`tg://user?id=${SUPPORT_ID}`);
         }
 
         function refreshBalanceUI() {
-            localStorage.setItem('tg_balance', currentUser.balance.toFixed(2));
+            localStorage.setItem('cb_balance', currentUser.balance.toFixed(2));
             document.getElementById('header-balance').innerText = currentUser.balance.toFixed(2) + " ETB";
             document.getElementById('withdraw-avail-bal').innerText = currentUser.balance.toFixed(2) + " ETB";
+            document.getElementById('profile-total-bal').innerText = "ETB " + currentUser.balance.toFixed(2);
         }
 
-        // ================= 6. DEPOSIT & 8-RULE SMS VERIFICATION =================
+        // Game Filter & Search
+        function filterGames(category, el) {
+            document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('#games-list-grid .game-card').forEach(card => {
+                const cats = card.getAttribute('data-cat') || '';
+                card.style.display = (category === 'all' || cats.includes(category)) ? 'flex' : 'none';
+            });
+        }
+
+        function searchGames() {
+            const q = document.getElementById('game-search-input').value.trim().toLowerCase();
+            document.querySelectorAll('#games-list-grid .game-card').forEach(card => {
+                const name = card.getAttribute('data-name') || '';
+                card.style.display = name.includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        // ================= DEPOSIT & 8-RULE SMS VERIFICATION =================
         function selectDepositMethod(method, account, name, el) {
             selectedDep.method = method;
             selectedDep.account = account;
@@ -1110,18 +1527,15 @@
             document.getElementById('deposit-step-1').style.display = 'block';
         }
 
-        // 8-Rule Strict SMS Transaction Verification
         function verifyTransactionSMS() {
             const sms = document.getElementById('sms-paste-input').value.trim();
             const resBox = document.getElementById('deposit-verify-result');
             resBox.style.display = 'block';
 
-            // Rule 1: Non-empty & minimum official SMS length
             if (sms.length < 35) {
                 return showDepError("❌ Verification Failed: Invalid or incomplete SMS message.");
             }
 
-            // Rule 2: Must match chosen payment provider keywords (Telebirr vs CBE)
             const lowerSms = sms.toLowerCase();
             if (selectedDep.method === 'Telebirr' && !lowerSms.includes('telebirr') && !lowerSms.includes('ethiotelecom')) {
                 return showDepError("❌ Verification Failed: This SMS is not from Telebirr.");
@@ -1130,46 +1544,40 @@
                 return showDepError("❌ Verification Failed: This SMS is not from CBE.");
             }
 
-            // Rule 3: Must verify receiver name or account number (Amanuel / 0905295422 / 1000406976843)
             const hasReceiverName = lowerSms.includes('amanuel');
             const hasReceiverAcc = sms.includes('905295422') || sms.includes('1000406976843');
             if (!hasReceiverName && !hasReceiverAcc) {
                 return showDepError("❌ Verification Failed: Receiver account/name (Amanuel) does not match.");
             }
 
-            // Rule 4: Must verify exact deposited amount
             const expectedAmtStr = selectedDep.amount.toString();
             const expectedAmtDec = selectedDep.amount.toFixed(2);
             if (!sms.includes(expectedAmtStr) && !sms.includes(expectedAmtDec)) {
                 return showDepError(`❌ Verification Failed: Amount (${selectedDep.amount} ETB) not found in SMS.`);
             }
 
-            // Rule 5: Must contain valid Transaction ID pattern (e.g., CE535PPHGP or FT26...)
             const txMatch = sms.match(/\b([A-Z0-9]{8,16})\b/);
             if (!txMatch) {
                 return showDepError("❌ Verification Failed: Valid Transaction ID not detected.");
             }
             const txId = txMatch[1];
 
-            // Rule 6: Anti-Duplicate Check (Never used before)
             if (currentUser.usedTxIds.includes(txId)) {
                 return showDepError("❌ Verification Failed: This Transaction ID has already been used!");
             }
 
-            // Rule 7: Must indicate completed transfer (not failed/pending)
             if (lowerSms.includes('failed') || lowerSms.includes('insufficient')) {
                 return showDepError("❌ Verification Failed: Transaction status is failed.");
             }
 
-            // Rule 8: Mark ID as used & Credit Balance + 25% First Deposit Bonus
             currentUser.usedTxIds.push(txId);
-            localStorage.setItem('tg_used_tx', JSON.stringify(currentUser.usedTxIds));
+            localStorage.setItem('cb_used_tx', JSON.stringify(currentUser.usedTxIds));
 
             let bonus = 0;
             if (!currentUser.firstDepositDone) {
                 bonus = (selectedDep.amount * appConfig.firstDepPercent) / 100;
                 currentUser.firstDepositDone = true;
-                localStorage.setItem('tg_first_dep', 'true');
+                localStorage.setItem('cb_first_dep', 'true');
             }
 
             const totalCredit = selectedDep.amount + bonus;
@@ -1187,10 +1595,10 @@
             resBox.innerHTML = msg;
         }
 
-        // ================= 3. WITHDRAW LOGIC =================
+        // ================= WITHDRAW LOGIC =================
         function selectWithdrawBank(bank, el) {
             selectedWdBank = bank;
-            document.querySelectorAll('#page-withdraw .bank-option').forEach(b => b.classList.remove('selected'));
+            document.querySelectorAll('#page-invite .bank-option').forEach(b => b.classList.remove('selected'));
             el.classList.add('selected');
         }
 
@@ -1265,7 +1673,6 @@
                 isFlying = true;
                 currentMultiplier = 1.00;
 
-                // Use Admin forced multiplier if set, else RNG
                 if (appConfig.forcedCrash) {
                     crashPoint = appConfig.forcedCrash;
                     appConfig.forcedCrash = null;
@@ -1285,14 +1692,13 @@
                     if (currentMultiplier >= crashPoint) {
                         clearInterval(gameInterval);
                         isFlying = false;
-                        document.getElementById('game-multiplier').style.color = "#ff1744";
+                        document.getElementById('game-multiplier').style.color = "#ff3b5c";
                         document.getElementById('game-status-msg').innerText = `💥 FLEW AWAY AT ${currentMultiplier.toFixed(2)}x!`;
                         btn.innerText = "TRY AGAIN";
                         btn.style.background = "var(--primary-grad)";
                     }
                 }, 100);
             } else {
-                // Cashout Win
                 clearInterval(gameInterval);
                 isFlying = false;
                 const winAmount = currentBet * currentMultiplier;
@@ -1311,6 +1717,18 @@
             document.getElementById('admin-tab-' + tabName).classList.add('active');
             document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
             btnEl.classList.add('active');
+        }
+
+        function previewGalleryLogo(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                pendingGalleryLogoDataUrl = e.target.result;
+                document.getElementById('gallery-logo-preview-img').src = pendingGalleryLogoDataUrl;
+                document.getElementById('gallery-logo-preview-wrap').style.display = 'flex';
+            };
+            reader.readAsDataURL(file);
         }
 
         function sendAdminBroadcast() {
@@ -1358,9 +1776,18 @@
         function updateBrandIdentity() {
             const newName = document.getElementById('gc-new-name').value.trim();
             const newLogo = document.getElementById('gc-new-logo').value.trim();
-            if (newName) document.getElementById('app-title-text').innerText = newName;
-            if (newLogo) document.getElementById('app-logo-badge').innerText = newLogo;
-            alert("✅ Brand Name & Logo updated!");
+
+            if (newName) {
+                document.getElementById('app-title-text').innerText = newName;
+                document.getElementById('splash-brand-text').innerText = newName.toUpperCase();
+                document.title = newName;
+            }
+            if (pendingGalleryLogoDataUrl) {
+                appConfig.customLogoUrl = pendingGalleryLogoDataUrl;
+                localStorage.setItem('cb_custom_logo', pendingGalleryLogoDataUrl);
+            }
+            applyLogoEverywhere(appConfig.customLogoUrl, newLogo || 'CB');
+            alert("✅ Brand Name & Gallery Logo applied across all sections!");
         }
 
         function setForcedCrashMultiplier() {
@@ -1374,7 +1801,7 @@
         function saveBonusSettings() {
             appConfig.welcomeBonus = parseFloat(document.getElementById('admin-welcome-bonus').value) || 10;
             appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
-            document.getElementById('first-dep-banner-tag').innerText = `+${appConfig.firstDepPercent}% FIRST DEPOSIT BONUS`;
+            document.getElementById('first-dep-banner-tag').innerText = `FAST KENO • +${appConfig.firstDepPercent}% FIRST DEPOSIT`;
             alert("✅ Bonus percentages updated!");
         }
 
@@ -1397,8 +1824,8 @@
                 <div class="bank-option" onclick="selectDepositMethod('${bank}', '${acc}', '${holder}', this)">
                     <div class="bank-logo-box logo-awash">${bank.substring(0,2).toUpperCase()}</div>
                     <div>
-                        <div style="font-weight:700; font-size:0.9rem;">${bank}</div>
-                        <div style="font-size:0.72rem; color:#8e92a4;">Bank Transfer</div>
+                        <div style="font-weight:700; font-size:0.88rem;">${bank}</div>
+                        <div style="font-size:0.7rem; color:var(--text-muted);">Bank Transfer</div>
                     </div>
                 </div>`;
             alert(`✅ ${bank} added to Deposit Methods!`);
@@ -1412,7 +1839,7 @@
 
         function redeemPromoPrompt() {
             const code = prompt("Enter Promo Coupon Code:");
-            if (code && code.toUpperCase() === "TRUE10") {
+            if (code && code.toUpperCase() === "CASSA10") {
                 currentUser.balance += 10;
                 refreshBalanceUI();
                 alert("🎉 10 ETB Coupon Redeemed!");
@@ -1422,7 +1849,7 @@
         }
 
         function copyRefLink() {
-            navigator.clipboard.writeText(`https://t.me/TrueGameBot?start=${currentUser.id}`);
+            navigator.clipboard.writeText(`https://t.me/CassaBetBot?start=${currentUser.id}`);
             alert("✅ Referral link copied!");
         }
     </script>
