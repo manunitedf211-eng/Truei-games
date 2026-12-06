@@ -245,10 +245,10 @@
             margin-bottom: 6px;
         }
 
-        /* Quick Action Strip */
+        /* Quick Action Strip (3 Columns now that Spain button is removed) */
         .quick-actions-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(3, 1fr);
             gap: 8px;
             margin-bottom: 12px;
         }
@@ -672,33 +672,6 @@
             margin: 10px 0;
         }
 
-        /* Spain Game Modal */
-        #spain-game-modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: radial-gradient(circle at top, #1b112b 0%, var(--bg-dark) 80%);
-            z-index: 600;
-            padding: 16px;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-
-        .spain-orb {
-            width: 92px;
-            height: 92px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #ff9800 0%, #ff3d00 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.3rem;
-            font-weight: 900;
-            color: #fff;
-            margin: 14px auto;
-            box-shadow: 0 0 28px rgba(255, 152, 0, 0.45);
-        }
-
         /* Promotions & Invite Cards */
         .sub-tab-bar {
             display: grid;
@@ -924,7 +897,7 @@
             <span style="background:rgba(23,212,102,0.18); color:var(--primary); padding:2px 6px; border-radius:6px; font-weight:800;">APK</span>
             <span style="color:#d4e3da; font-weight:600;">የTrue Games መተግበሪያ ያውርዱ</span>
         </div>
-        <button class="apk-badge-btn" onclick="tg.showAlert('True Games APK download started!')">
+        <button class="apk-badge-btn" onclick="notifyUser('True Games APK download started!')">
             <i class="fa-solid fa-download"></i> አውርድ
         </button>
     </div>
@@ -967,19 +940,14 @@
         <div class="hero-banner">
             <span class="hero-tag" id="first-dep-banner-tag">FAST KENO • +25% FIRST DEPOSIT</span>
             <h2 style="font-size:1.25rem; margin-bottom:3px;">TRUE GAMES ARENA</h2>
-            <p style="font-size:0.8rem; color:#c8ebd6;">10 ETB Welcome Bonus • 3 Free Spain for new users!</p>
+            <p style="font-size:0.8rem; color:#c8ebd6;">10 ETB Welcome Bonus • Instant Deposits & Withdrawals</p>
         </div>
 
-        <!-- Quick Actions Row -->
+        <!-- Quick Actions Row (Spain button removed) -->
         <div class="quick-actions-grid">
             <div class="quick-card" onclick="redeemPromoPrompt()">
                 <i class="fa-solid fa-ticket" style="color:#f5c84c; font-size:1.1rem; margin-bottom:4px;"></i>
                 <div style="font-size:0.72rem; font-weight:700;">Coupon</div>
-            </div>
-            <div class="quick-card" onclick="openSpainGame()">
-                <span class="quick-badge">FREE</span>
-                <i class="fa-solid fa-fire-flame-curved" style="color:#ff9800; font-size:1.1rem; margin-bottom:4px;"></i>
-                <div style="font-size:0.72rem; font-weight:700;">Spain</div>
             </div>
             <div class="quick-card" onclick="switchPage('promotions')">
                 <span class="quick-badge">NEW</span>
@@ -1022,7 +990,7 @@
                 <div style="font-size:0.68rem; color:var(--text-muted);">0912****48</div>
             </div>
             <div class="winner-card">
-                <div style="font-size:0.7rem; color:var(--text-muted);">Spain Spin</div>
+                <div style="font-size:0.7rem; color:var(--text-muted);">Fast Keno</div>
                 <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">Br 10,000</div>
                 <div style="font-size:0.68rem; color:var(--text-muted);">0911****19</div>
             </div>
@@ -1042,17 +1010,12 @@
         </div>
         <input type="text" id="game-search-input" class="form-input" placeholder="🔍 Find a Game..." oninput="searchGames()">
 
-        <!-- Games Grid -->
+        <!-- Games Grid (Spain game removed) -->
         <div class="games-grid" id="games-list-grid">
             <div class="game-card" data-game-key="aviator" data-cat="hot crash popular" data-name="aviator" style="background:linear-gradient(180deg, #5c121b 0%, var(--card-bg) 100%);" onclick="openGame('Aviator')">
                 <img class="game-card-bg-img" src="" alt="Aviator">
                 <div class="game-card-icon">✈️</div>
                 <div class="game-card-title">Aviator</div>
-            </div>
-            <div class="game-card" data-game-key="spain" data-cat="hot popular" data-name="spain" style="background:linear-gradient(180deg, #6e2f07 0%, var(--card-bg) 100%);" onclick="openSpainGame()">
-                <img class="game-card-bg-img" src="" alt="Spain">
-                <div class="game-card-icon">🔥</div>
-                <div class="game-card-title">Spain</div>
             </div>
             <div class="game-card" data-game-key="fast keno" data-cat="hot popular" data-name="fast keno" style="background:linear-gradient(180deg, #0d4a28 0%, var(--card-bg) 100%);" onclick="openGame('Fast Keno')">
                 <img class="game-card-bg-img" src="" alt="Fast Keno">
@@ -1266,7 +1229,7 @@
                     <div style="font-size:1.3rem; font-weight:900; color:var(--primary);">Br 0</div>
                     <div style="font-size:0.74rem; color:var(--text-muted);">Already claimed: Br 0</div>
                 </div>
-                <button class="btn-secondary" onclick="tg.showAlert('Nothing to claim yet!')">Nothing to claim</button>
+                <button class="btn-secondary" onclick="notifyUser('Nothing to claim yet!')">Nothing to claim</button>
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:6px;">
@@ -1407,6 +1370,9 @@
             <button class="admin-tab-btn" onclick="openAdminTab('theme', this)"><i class="fa-solid fa-palette"></i> Logos & Theme</button>
         </div>
 
+        <!-- Shared Admin Status Feedback Banner -->
+        <div id="admin-status-banner" class="alert-msg" style="margin-bottom:12px;"></div>
+
         <!-- 1. Broadcast & Bank Add/Remove Subpanel -->
         <div id="admin-tab-broadcast" class="admin-subpanel active">
             <h4 style="margin-bottom:10px;">Broadcast to All Customers</h4>
@@ -1472,7 +1438,7 @@
             </div>
 
             <h4 style="margin-bottom:8px;">Select Game for Individual Logo & Injector</h4>
-            <select id="gc-select-game" class="form-input"></select>
+            <select id="gc-select-game" class="form-input" onchange="refreshSelectedGameLogoBadge()"></select>
 
             <label style="font-size:0.8rem; color:var(--primary); font-weight:700; display:block; margin-bottom:6px;">
                 Individual Game Logo (Full-Bleed Edge-to-Edge Cover):
@@ -1482,6 +1448,7 @@
                 <img id="single-game-logo-img" src="" alt="">
                 <span id="single-game-logo-status" style="font-size:0.76rem; color:var(--primary); font-weight:700;">New image ready</span>
             </div>
+            <div id="game-logo-saved-indicator" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;"></div>
             <button class="btn-primary" style="margin-bottom:16px;" onclick="applySingleGameLogo()">Apply Logo to Selected Game Only</button>
 
             <label style="font-size:0.8rem; color:var(--text-muted);">Injector Code (Custom Logic / RTP / Multiplier Script):</label>
@@ -1571,8 +1538,6 @@
             </div>
             <button class="btn-primary" style="margin-bottom:14px;" onclick="applyBankLogoFromGallery()">Apply Bank Logo Everywhere</button>
 
-            <div id="admin-logo-feedback" class="alert-msg" style="margin-bottom:12px;"></div>
-
             <h4 style="margin-bottom:8px;">Casino Arena Color</h4>
             <input type="color" id="casino-bg-picker" value="#060907" style="width:100%; height:45px; border:none; border-radius:10px; margin-bottom:10px;">
             <button class="btn-secondary" style="width:100%;" onclick="changeCasinoColor()">Apply Arena Color</button>
@@ -1592,41 +1557,6 @@
                 <button id="tx-modal-cancel-btn" class="btn-secondary" style="flex:1; border-color:#ff3b5c; color:#ff6b84;" onclick="handleModalCancelAction()">Cancel</button>
                 <button id="tx-modal-confirm-btn" class="btn-primary" style="flex:1;" onclick="handleModalConfirmAction()">Continue</button>
             </div>
-        </div>
-    </div>
-
-    <!-- ================= PLAYABLE SPAIN GAME MODAL ================= -->
-    <div id="spain-game-modal">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3>🔥 Spain Game</h3>
-            <button class="btn-secondary" style="padding:6px 12px;" onclick="closeSpainGame()">✕ Close</button>
-        </div>
-
-        <div class="deposit-box" style="margin-top:12px; text-align:center;">
-            <div style="font-size:0.78rem; color:var(--primary); font-weight:800;" id="spain-free-status">
-                New User Free Spins Left: 3 Spain
-            </div>
-            <div class="spain-orb" id="spain-result-orb">🇪🇸</div>
-            <div id="spain-outcome-text" style="font-size:1.25rem; font-weight:900; margin-bottom:6px;">Ready to Play Spain</div>
-            <div id="spain-sub-text" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">
-                First 3 plays are Free (1 Spain) for new users.
-            </div>
-
-            <label style="font-size:0.78rem; color:var(--text-muted); display:block; text-align:left; margin-bottom:5px;">Select Bet Tier (or use Free Spain):</label>
-            <select id="spain-bet-select" class="form-input">
-                <option value="0">Free / 0 (99%)</option>
-                <option value="5">5 Birr (3%)</option>
-                <option value="15">15 Birr (2%)</option>
-                <option value="50">50 Birr (1%)</option>
-                <option value="100">100 Birr (1%)</option>
-                <option value="200">200 Birr (1%)</option>
-                <option value="500">500 Birr (0.1%)</option>
-                <option value="1000">1000 Birr (0.2%)</option>
-                <option value="5000">5000 Birr (0.2%)</option>
-                <option value="10000">10000 Birr (0.01%)</option>
-            </select>
-
-            <button class="btn-primary" onclick="playSpainRound()">PLAY SPAIN</button>
         </div>
     </div>
 
@@ -1686,33 +1616,32 @@
         const SUPPORT_USERNAME = "aman_orginall_1";
         const SUPPORT_ID = "8319043148";
 
-        // Web Audio Sound Effects for Spain Win & Loss
-        function playGameSound(isWin) {
+        // Safe notification helper (works inside Telegram Mini App without native alert blocking)
+        function notifyUser(msg, isSuccess = true) {
+            const banner = document.getElementById('admin-status-banner');
+            if (banner && document.getElementById('page-admin').classList.contains('active')) {
+                banner.style.display = 'block';
+                banner.className = `alert-msg ${isSuccess ? 'alert-success' : 'alert-error'}`;
+                banner.innerText = msg;
+            }
             try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                const ctx = new AudioCtx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-
-                if (isWin) {
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-                    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12);
-                    osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24);
-                    gain.gain.setValueAtTime(0.25, ctx.currentTime);
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.42);
-                } else {
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(240, ctx.currentTime);
-                    osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.35);
-                    gain.gain.setValueAtTime(0.22, ctx.currentTime);
-                    osc.start();
-                    osc.stop(ctx.currentTime + 0.38);
+                if (tg && typeof tg.showAlert === 'function' && tg.platform && tg.platform !== 'unknown') {
+                    tg.showAlert(msg);
+                    return;
                 }
             } catch (e) {}
+            if (!banner || !document.getElementById('page-admin').classList.contains('active')) {
+                console.log(msg);
+            }
+        }
+
+        function safeSaveStorage(key, value) {
+            try {
+                localStorage.setItem(key, value);
+                return true;
+            } catch (e) {
+                return false;
+            }
         }
 
         // User State
@@ -1722,7 +1651,6 @@
             balance: parseFloat(localStorage.getItem('tg_balance')) || 10.00,
             firstDepositDone: localStorage.getItem('tg_first_dep') === 'true',
             usedTxIds: JSON.parse(localStorage.getItem('tg_used_tx') || '[]'),
-            freeSpainLeft: localStorage.getItem('tg_free_spain_left') !== null ? parseInt(localStorage.getItem('tg_free_spain_left'), 10) : 3,
             shamoLastClaimTs: parseInt(localStorage.getItem('tg_shamo_claim_ts') || '0', 10)
         };
 
@@ -1757,14 +1685,6 @@
         let selectedDep = { method: 'Telebirr', account: '0905295422', name: 'Amanuel', amount: 100 };
         let selectedWdBanks = ['Telebirr'];
         let modalMode = null;
-
-        function showLogoFeedback(msg, isSuccess = true) {
-            const box = document.getElementById('admin-logo-feedback');
-            if (!box) return;
-            box.style.display = 'block';
-            box.className = `alert-msg ${isSuccess ? 'alert-success' : 'alert-error'}`;
-            box.innerText = msg;
-        }
 
         function readImageFileToDataUrl(file, onLoaded) {
             if (!file) return;
@@ -1804,11 +1724,25 @@
             }
         }
 
+        function refreshSelectedGameLogoBadge() {
+            const gameName = document.getElementById('gc-select-game')?.value || '';
+            const key = gameName.toLowerCase();
+            const ind = document.getElementById('game-logo-saved-indicator');
+            if (!ind) return;
+            if (appConfig.gameLogos[key]) {
+                ind.style.color = '#17d466';
+                ind.innerText = `● Custom logo active on "${gameName}"`;
+            } else {
+                ind.style.color = '#8b9a90';
+                ind.innerText = `○ Default icon on "${gameName}"`;
+            }
+        }
+
         function applyBankLogoEverywhere(bankKey, logoUrl) {
             const key = bankKey.toLowerCase();
             if (!logoUrl) return;
             appConfig.bankLogos[key] = logoUrl;
-            localStorage.setItem('tg_bank_logos', JSON.stringify(appConfig.bankLogos));
+            safeSaveStorage('tg_bank_logos', JSON.stringify(appConfig.bankLogos));
 
             document.querySelectorAll(`.bank-option[data-bank-key="${key}"] .bank-logo-box`).forEach(box => {
                 box.innerHTML = `<img src="${logoUrl}" alt="${bankKey}">`;
@@ -1842,6 +1776,7 @@
             });
 
             populateGameSelectDropdown();
+            refreshSelectedGameLogoBadge();
         }
 
         function populateGameSelectDropdown() {
@@ -1853,7 +1788,10 @@
                 const title = c.querySelector('.game-card-title').innerText;
                 return `<option value="${title}">${title}</option>`;
             }).join('');
-            if (prevVal) sel.value = prevVal;
+            if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            }
+            refreshSelectedGameLogoBadge();
         }
 
         // Continuous Timer (Persists even when leaving Mini App; disappears when cancelled)
@@ -1944,7 +1882,7 @@
                 status
             };
             appConfig.profileActivities.unshift(item);
-            localStorage.setItem('tg_profile_activities', JSON.stringify(appConfig.profileActivities));
+            safeSaveStorage('tg_profile_activities', JSON.stringify(appConfig.profileActivities));
             renderProfileActivities();
             return item.id;
         }
@@ -1953,7 +1891,7 @@
             const target = appConfig.profileActivities.find(a => a.id === activityId);
             if (target) {
                 target.status = newStatus;
-                localStorage.setItem('tg_profile_activities', JSON.stringify(appConfig.profileActivities));
+                safeSaveStorage('tg_profile_activities', JSON.stringify(appConfig.profileActivities));
                 renderProfileActivities();
             }
         }
@@ -2008,7 +1946,6 @@
             document.getElementById('prof-name').innerText = currentUser.name;
             document.getElementById('prof-id').innerText = "ID: " + currentUser.id;
             document.getElementById('shamo-reward-label').innerText = `+${appConfig.shamoAmount} ETB`;
-            updateSpainFreeUI();
             refreshBalanceUI();
             syncAllLogosAndGames();
             renderAdminWithdrawRequests();
@@ -2169,7 +2106,7 @@
 
             currentUser.balance += appConfig.shamoAmount;
             currentUser.shamoLastClaimTs = Date.now();
-            localStorage.setItem('tg_shamo_claim_ts', String(currentUser.shamoLastClaimTs));
+            safeSaveStorage('tg_shamo_claim_ts', String(currentUser.shamoLastClaimTs));
             refreshBalanceUI();
 
             addProfileActivity("Shamo Code Reward", `Code: ${enteredCode}`, `+ETB ${appConfig.shamoAmount.toFixed(2)}`, "COMPLETED");
@@ -2189,7 +2126,7 @@
         }
 
         function refreshBalanceUI() {
-            localStorage.setItem('tg_balance', currentUser.balance.toFixed(2));
+            safeSaveStorage('tg_balance', currentUser.balance.toFixed(2));
             document.getElementById('header-balance').innerText = currentUser.balance.toFixed(2) + " ETB";
             document.getElementById('withdraw-avail-bal').innerText = "ETB " + currentUser.balance.toFixed(2);
             document.getElementById('profile-total-bal').innerText = "ETB " + currentUser.balance.toFixed(2);
@@ -2213,95 +2150,6 @@
             });
         }
 
-        // ================= SPAIN GAME ENGINE =================
-        function openSpainGame() {
-            updateSpainFreeUI();
-            document.getElementById('spain-game-modal').style.display = 'flex';
-        }
-
-        function closeSpainGame() {
-            document.getElementById('spain-game-modal').style.display = 'none';
-        }
-
-        function updateSpainFreeUI() {
-            const el = document.getElementById('spain-free-status');
-            if (el) {
-                el.innerText = currentUser.freeSpainLeft > 0
-                    ? `New User Free Spins Left: ${currentUser.freeSpainLeft} Spain`
-                    : `Free Spain Used • Play with Balance`;
-            }
-        }
-
-        function pickSpainOutcome() {
-            const pool = [
-                { label: "Free / 0", type: "free_zero", reward: 0, weight: 99.0 },
-                { label: "1 Spain", type: "free_spain", reward: 0, weight: 99.0 },
-                { label: "5 Birr", type: "win", reward: 5, weight: 3.0 },
-                { label: "15 Birr", type: "win", reward: 15, weight: 2.0 },
-                { label: "50 Birr", type: "win", reward: 50, weight: 1.0 },
-                { label: "100 Birr", type: "win", reward: 100, weight: 1.0 },
-                { label: "200 Birr", type: "win", reward: 200, weight: 1.0 },
-                { label: "500 Birr", type: "win", reward: 500, weight: 0.1 },
-                { label: "1000 Birr", type: "win", reward: 1000, weight: 0.2 },
-                { label: "5000 Birr", type: "win", reward: 5000, weight: 0.2 },
-                { label: "10000 Birr", type: "win", reward: 10000, weight: 0.01 }
-            ];
-            const totalWeight = pool.reduce((sum, item) => sum + item.weight, 0);
-            let r = Math.random() * totalWeight;
-            for (const item of pool) {
-                if (r < item.weight) return item;
-                r -= item.weight;
-            }
-            return pool[0];
-        }
-
-        function playSpainRound() {
-            const selectedStake = parseFloat(document.getElementById('spain-bet-select').value) || 0;
-            let usedFree = false;
-
-            if (currentUser.freeSpainLeft > 0) {
-                currentUser.freeSpainLeft--;
-                localStorage.setItem('tg_free_spain_left', String(currentUser.freeSpainLeft));
-                usedFree = true;
-                updateSpainFreeUI();
-            } else if (selectedStake > 0) {
-                if (selectedStake > currentUser.balance) {
-                    playGameSound(false);
-                    document.getElementById('spain-outcome-text').innerText = "❌ Insufficient Balance!";
-                    return;
-                }
-                currentUser.balance -= selectedStake;
-                refreshBalanceUI();
-            }
-
-            const outcome = pickSpainOutcome();
-            const orb = document.getElementById('spain-result-orb');
-            const titleEl = document.getElementById('spain-outcome-text');
-            const subEl = document.getElementById('spain-sub-text');
-
-            if (outcome.type === "win" && outcome.reward > 0) {
-                currentUser.balance += outcome.reward;
-                refreshBalanceUI();
-                orb.innerText = "🏆";
-                titleEl.style.color = "#00e676";
-                titleEl.innerText = `🎉 Won ${outcome.label}!`;
-                subEl.innerText = `+${outcome.reward} ETB credited to wallet`;
-                playGameSound(true);
-            } else if (outcome.type === "free_spain") {
-                orb.innerText = "🇪🇸";
-                titleEl.style.color = "#ffd54f";
-                titleEl.innerText = "1 Spain";
-                subEl.innerText = usedFree ? "Free Spain round completed" : "Spain round completed (0 ETB)";
-                playGameSound(false);
-            } else {
-                orb.innerText = "0";
-                titleEl.style.color = "#ff5252";
-                titleEl.innerText = "Free / 0";
-                subEl.innerText = "No prize this round";
-                playGameSound(false);
-            }
-        }
-
         // ================= DEPOSIT + CONTINUOUS TIMER + SMS VERIFICATION =================
         function setDepositPreset(val, el) {
             document.getElementById('deposit-amount-input').value = val;
@@ -2320,7 +2168,7 @@
         function goToDepositStep2() {
             const amt = parseFloat(document.getElementById('deposit-amount-input').value);
             if (!amt || amt < 20 || amt > 75000) {
-                alert("Please enter a valid deposit amount.");
+                notifyUser("Please enter a valid deposit amount.", false);
                 return;
             }
             selectedDep.amount = amt;
@@ -2339,8 +2187,8 @@
         }
 
         function copyReceiverAccount() {
-            navigator.clipboard.writeText(selectedDep.account);
-            tg.showAlert("Copied: " + selectedDep.account);
+            navigator.clipboard?.writeText(selectedDep.account);
+            notifyUser("Copied: " + selectedDep.account);
         }
 
         function revealTransactionInput() {
@@ -2396,13 +2244,13 @@
             }
 
             currentUser.usedTxIds.push(txId);
-            localStorage.setItem('tg_used_tx', JSON.stringify(currentUser.usedTxIds));
+            safeSaveStorage('tg_used_tx', JSON.stringify(currentUser.usedTxIds));
 
             let bonus = 0;
             if (!currentUser.firstDepositDone) {
                 bonus = (selectedDep.amount * appConfig.firstDepPercent) / 100;
                 currentUser.firstDepositDone = true;
-                localStorage.setItem('tg_first_dep', 'true');
+                safeSaveStorage('tg_first_dep', 'true');
             }
 
             const totalCredit = selectedDep.amount + bonus;
@@ -2495,7 +2343,7 @@
             };
 
             appConfig.withdrawRequests.unshift(reqObj);
-            localStorage.setItem('tg_wd_requests', JSON.stringify(appConfig.withdrawRequests));
+            safeSaveStorage('tg_wd_requests', JSON.stringify(appConfig.withdrawRequests));
             renderAdminWithdrawRequests();
 
             res.className = 'alert-msg alert-success';
@@ -2568,7 +2416,7 @@
                 }
             }
 
-            localStorage.setItem('tg_wd_requests', JSON.stringify(appConfig.withdrawRequests));
+            safeSaveStorage('tg_wd_requests', JSON.stringify(appConfig.withdrawRequests));
             renderAdminWithdrawRequests();
         }
 
@@ -2679,7 +2527,7 @@
             if (!isFlying) {
                 const bet = parseFloat(document.getElementById('bet-amount-input').value);
                 if (!bet || bet < 5 || bet > currentUser.balance) {
-                    alert("Invalid bet amount or insufficient balance!");
+                    notifyUser("Invalid bet amount or insufficient balance!", false);
                     return;
                 }
                 currentUser.balance -= bet;
@@ -2740,16 +2588,19 @@
             btnEl.classList.add('active');
             if (tabName === 'statics') renderAdminWithdrawRequests();
             if (tabName === 'crashcontrol') renderSubAdminsList();
-            if (tabName === 'gamecontrol') populateGameSelectDropdown();
+            if (tabName === 'gamecontrol') {
+                populateGameSelectDropdown();
+                refreshSelectedGameLogoBadge();
+            }
         }
 
         function adminAddNewGame() {
             const name = document.getElementById('admin-add-game-name').value.trim();
             const cat = document.getElementById('admin-add-game-cat').value;
-            if (!name) return alert("Enter game name.");
+            if (!name) return notifyUser("Enter game name.", false);
             const key = name.toLowerCase();
             if (document.querySelector(`.game-card[data-game-key="${key}"]`)) {
-                return alert("Game already exists.");
+                return notifyUser("Game already exists.", false);
             }
             const grid = document.getElementById('games-list-grid');
             const card = document.createElement('div');
@@ -2767,7 +2618,7 @@
             grid.appendChild(card);
             document.getElementById('admin-add-game-name').value = '';
             populateGameSelectDropdown();
-            alert(`✅ ${name} added to games!`);
+            notifyUser(`✅ ${name} added to games!`);
         }
 
         function adminDeleteSelectedGame() {
@@ -2777,9 +2628,9 @@
             if (card) {
                 card.remove();
                 delete appConfig.gameLogos[key];
-                localStorage.setItem('tg_game_logos', JSON.stringify(appConfig.gameLogos));
+                safeSaveStorage('tg_game_logos', JSON.stringify(appConfig.gameLogos));
                 populateGameSelectDropdown();
-                alert(`✅ ${selectedName} deleted!`);
+                notifyUser(`✅ ${selectedName} deleted!`);
             }
         }
 
@@ -2796,15 +2647,18 @@
         function applySingleGameLogo() {
             const gameName = document.getElementById('gc-select-game').value;
             const key = gameName.toLowerCase();
-            if (!pendingSingleGameLogoDataUrl) return alert("Choose a new logo image for this game first.");
+            if (!pendingSingleGameLogoDataUrl) {
+                return notifyUser("Choose a new logo image for this game first.", false);
+            }
             appConfig.gameLogos[key] = pendingSingleGameLogoDataUrl;
-            localStorage.setItem('tg_game_logos', JSON.stringify(appConfig.gameLogos));
+            safeSaveStorage('tg_game_logos', JSON.stringify(appConfig.gameLogos));
             applyLogoToSingleGame(key, pendingSingleGameLogoDataUrl);
 
             pendingSingleGameLogoDataUrl = '';
             document.getElementById('admin-game-logo-file').value = '';
             document.getElementById('single-game-logo-preview').style.display = 'none';
-            alert(`✅ New logo applied to ${gameName}!`);
+            refreshSelectedGameLogoBadge();
+            notifyUser(`✅ New logo applied to "${gameName}"!`);
         }
 
         function previewEntryLogo(input) {
@@ -2818,16 +2672,17 @@
         }
 
         function applyEntrySplashLogo() {
-            if (!pendingEntryLogoDataUrl) return alert("Choose a new entry splash logo first.");
+            if (!pendingEntryLogoDataUrl) {
+                return notifyUser("Choose a new entry splash logo first.", false);
+            }
             appConfig.entryLogoUrl = pendingEntryLogoDataUrl;
-            localStorage.setItem('tg_entry_logo', pendingEntryLogoDataUrl);
+            safeSaveStorage('tg_entry_logo', pendingEntryLogoDataUrl);
             syncAllLogosAndGames();
 
             pendingEntryLogoDataUrl = '';
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
-            showLogoFeedback("✅ Entry splash logo updated and saved!");
-            alert("✅ Entry splash logo updated!");
+            notifyUser("✅ Entry splash logo updated and saved!");
         }
 
         function deleteEntrySplashLogo() {
@@ -2837,8 +2692,7 @@
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
             syncAllLogosAndGames();
-            showLogoFeedback("✅ Entry splash logo deleted.");
-            alert("✅ Pre-entry splash logo deleted!");
+            notifyUser("✅ Pre-entry splash logo deleted!");
         }
 
         function previewHeaderLogo(input) {
@@ -2862,7 +2716,7 @@
             }
             if (pendingHeaderLogoDataUrl) {
                 appConfig.headerLogoUrl = pendingHeaderLogoDataUrl;
-                localStorage.setItem('tg_header_logo', pendingHeaderLogoDataUrl);
+                safeSaveStorage('tg_header_logo', pendingHeaderLogoDataUrl);
                 pendingHeaderLogoDataUrl = '';
                 document.getElementById('admin-header-logo-file').value = '';
                 document.getElementById('header-logo-preview-box').style.display = 'none';
@@ -2872,8 +2726,7 @@
                 document.getElementById('app-logo-badge').innerText = badgeText;
             }
             syncAllLogosAndGames();
-            showLogoFeedback("✅ Inside-app header logo & title updated!");
-            alert("✅ Inside-app header updated!");
+            notifyUser("✅ Inside-app header updated!");
         }
 
         function deleteHeaderLogo() {
@@ -2883,30 +2736,29 @@
             document.getElementById('admin-header-logo-file').value = '';
             document.getElementById('header-logo-preview-box').style.display = 'none';
             syncAllLogosAndGames();
-            showLogoFeedback("✅ Inside-app header logo deleted.");
-            alert("✅ Inside-app header logo deleted!");
+            notifyUser("✅ Inside-app header logo deleted!");
         }
 
         function saveShamoAdminSettings() {
             const code = document.getElementById('admin-shamo-code').value.trim();
             const amt = parseFloat(document.getElementById('admin-shamo-amount').value);
             const mins = parseInt(document.getElementById('admin-shamo-minutes').value, 10);
-            if (!code || !amt || !mins) return alert("Fill Shamo code, amount, and minutes.");
+            if (!code || !amt || !mins) return notifyUser("Fill Shamo code, amount, and minutes.", false);
 
             appConfig.shamoCode = code;
             appConfig.shamoAmount = amt;
             appConfig.shamoMinutes = mins;
-            localStorage.setItem('tg_shamo_code', code);
-            localStorage.setItem('tg_shamo_amount', String(amt));
-            localStorage.setItem('tg_shamo_minutes', String(mins));
+            safeSaveStorage('tg_shamo_code', code);
+            safeSaveStorage('tg_shamo_amount', String(amt));
+            safeSaveStorage('tg_shamo_minutes', String(mins));
             document.getElementById('shamo-reward-label').innerText = `+${amt} ETB`;
-            alert(`✅ Shamo set: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
+            notifyUser(`✅ Shamo set: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
         }
 
         function addSubAdminWithPermissions() {
             const uidRaw = document.getElementById('new-admin-uid').value.trim();
             const uid = Number(uidRaw);
-            if (!uidRaw || isNaN(uid)) return alert("Enter a valid Telegram User ID.");
+            if (!uidRaw || isNaN(uid)) return notifyUser("Enter a valid Telegram User ID.", false);
 
             const perms = {
                 broadcast: document.getElementById('perm-broadcast').checked,
@@ -2922,15 +2774,15 @@
                 appConfig.subAdmins.push({ id: uid, perms });
             }
 
-            localStorage.setItem('tg_sub_admins', JSON.stringify(appConfig.subAdmins));
+            safeSaveStorage('tg_sub_admins', JSON.stringify(appConfig.subAdmins));
             document.getElementById('new-admin-uid').value = '';
             renderSubAdminsList();
-            alert(`✅ Admin ${uid} saved with selected permissions!`);
+            notifyUser(`✅ Admin ${uid} saved with selected permissions!`);
         }
 
         function removeSubAdmin(uid) {
             appConfig.subAdmins = appConfig.subAdmins.filter(a => Number(a.id) !== Number(uid));
-            localStorage.setItem('tg_sub_admins', JSON.stringify(appConfig.subAdmins));
+            safeSaveStorage('tg_sub_admins', JSON.stringify(appConfig.subAdmins));
             renderSubAdminsList();
         }
 
@@ -2967,21 +2819,20 @@
 
         function applyBankLogoFromGallery() {
             const targetBank = document.getElementById('admin-bank-logo-target').value;
-            if (!pendingBankLogoDataUrl) return alert("Select a new bank logo image from gallery first.");
+            if (!pendingBankLogoDataUrl) return notifyUser("Select a new bank logo image from gallery first.", false);
             applyBankLogoEverywhere(targetBank, pendingBankLogoDataUrl);
 
             pendingBankLogoDataUrl = '';
             document.getElementById('admin-bank-logo-file').value = '';
             document.getElementById('bank-logo-preview-box').style.display = 'none';
-            showLogoFeedback(`✅ ${targetBank.toUpperCase()} logo updated everywhere!`);
-            alert(`✅ ${targetBank.toUpperCase()} logo updated across Deposit & Withdraw!`);
+            notifyUser(`✅ ${targetBank.toUpperCase()} logo updated across Deposit & Withdraw!`);
         }
 
         function sendAdminBroadcast() {
             const msg = document.getElementById('bc-message').value.trim();
             const color = document.getElementById('bc-color').value;
             const photo = document.getElementById('bc-photo-url').value.trim();
-            if (!msg) return alert("Write a message first.");
+            if (!msg) return notifyUser("Write a message first.", false);
 
             const banner = document.getElementById('live-broadcast-banner');
             const textEl = document.getElementById('live-broadcast-text');
@@ -2997,13 +2848,13 @@
             } else {
                 imgEl.style.display = 'none';
             }
-            alert("✅ Broadcast published!");
+            notifyUser("✅ Broadcast published!");
         }
 
         function adminAdjustBalance(type) {
             const uid = document.getElementById('stat-target-uid').value.trim();
             const amt = parseFloat(document.getElementById('stat-amount').value);
-            if (!uid || !amt) return alert("Enter User ID and Amount.");
+            if (!uid || !amt) return notifyUser("Enter User ID and Amount.", false);
 
             if (Number(uid) === Number(currentUser.id)) {
                 currentUser.balance = type === 'add' ? currentUser.balance + amt : Math.max(0, currentUser.balance - amt);
@@ -3015,35 +2866,35 @@
                     "COMPLETED"
                 );
             }
-            alert(`✅ Done: ${type === 'add' ? 'Added' : 'Deducted'} ${amt} ETB for User ${uid}`);
+            notifyUser(`✅ Done: ${type === 'add' ? 'Added' : 'Deducted'} ${amt} ETB for User ${uid}`);
         }
 
         function applyGameInjector() {
             const game = document.getElementById('gc-select-game').value;
             const code = document.getElementById('gc-injector-code').value.trim();
-            if (!code) return alert("Paste injector code first.");
-            alert(`✅ Injector code injected into ${game} successfully!`);
+            if (!code) return notifyUser("Paste injector code first.", false);
+            notifyUser(`✅ Injector code injected into ${game} successfully!`);
         }
 
         function setForcedCrashMultiplier() {
             const mult = parseFloat(document.getElementById('admin-next-crash').value);
-            if (!mult || mult < 1.01) return alert("Enter a valid multiplier >= 1.01");
+            if (!mult || mult < 1.01) return notifyUser("Enter a valid multiplier >= 1.01", false);
             appConfig.forcedCrash = mult;
             document.getElementById('crash-mode-display').innerText = `Locked @ ${mult}x`;
-            alert(`✅ Next Aviator round locked to crash at ${mult}x`);
+            notifyUser(`✅ Next Aviator round locked to crash at ${mult}x`);
         }
 
         function saveBonusSettings() {
             appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
             document.getElementById('first-dep-banner-tag').innerText = `FAST KENO • +${appConfig.firstDepPercent}% FIRST DEPOSIT`;
-            alert("✅ First deposit bonus percentage updated!");
+            notifyUser("✅ First deposit bonus percentage updated!");
         }
 
         function addNewDepositMethod() {
             const bank = document.getElementById('new-dep-bank').value.trim();
             const acc = document.getElementById('new-dep-acc').value.trim();
             const holder = document.getElementById('new-dep-holder').value.trim();
-            if (!bank || !acc || !holder) return alert("Fill all bank details.");
+            if (!bank || !acc || !holder) return notifyUser("Fill all bank details.", false);
 
             const grid = document.getElementById('deposit-methods-grid');
             const key = bank.toLowerCase();
@@ -3055,25 +2906,25 @@
                         <div style="font-size:0.68rem; color:var(--text-muted);">${acc} • ${holder}</div>
                     </div>
                 </div>`;
-            alert(`✅ ${bank} added to Deposit Methods!`);
+            notifyUser(`✅ ${bank} added to Deposit Methods!`);
         }
 
         function removeDepositMethodByName() {
             const bank = document.getElementById('new-dep-bank').value.trim().toLowerCase();
-            if (!bank) return alert("Enter bank name to remove.");
+            if (!bank) return notifyUser("Enter bank name to remove.", false);
             const target = document.querySelector(`#deposit-methods-grid .bank-option[data-bank-key="${bank}"]`);
             if (target) {
                 target.remove();
-                alert(`✅ ${bank.toUpperCase()} removed!`);
+                notifyUser(`✅ ${bank.toUpperCase()} removed!`);
             } else {
-                alert("❌ Bank method not found.");
+                notifyUser("❌ Bank method not found.", false);
             }
         }
 
         function changeCasinoColor() {
             const color = document.getElementById('casino-bg-picker').value;
             document.body.style.backgroundColor = color;
-            alert("✅ Casino arena color updated!");
+            notifyUser("✅ Casino arena color updated!");
         }
 
         function redeemPromoPrompt() {
@@ -3082,15 +2933,15 @@
                 currentUser.balance += 10;
                 refreshBalanceUI();
                 addProfileActivity("Coupon Code", "TRUE10", "+ETB 10.00", "COMPLETED");
-                alert("🎉 10 ETB Coupon Redeemed!");
+                notifyUser("🎉 10 ETB Coupon Redeemed!");
             } else if (code) {
-                alert("❌ Invalid or expired coupon code.");
+                notifyUser("❌ Invalid or expired coupon code.", false);
             }
         }
 
         function copyRefLink() {
-            navigator.clipboard.writeText(`https://t.me/TrueGamesBot?start=${currentUser.id}`);
-            alert("✅ Referral link copied!");
+            navigator.clipboard?.writeText(`https://t.me/TrueGamesBot?start=${currentUser.id}`);
+            notifyUser("✅ Referral link copied!");
         }
     </script>
 </body>
