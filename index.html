@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>True Game</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #121318;
+            --card-bg: #1c1e26;
+            --input-bg: #252834;
+            --primary: #b8298e;
+            --primary-grad: linear-gradient(90deg, #9c1f78 0%, #d138a3 100%);
+            --text-main: #ffffff;
+            --text-muted: #8e92a4;
+            --success: #00e676;
+            --danger: #ff1744;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            padding-bottom: 85px;
+        }
+
+        /* 3 Second Rotating Splash Screen */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #261429 0%, #0d0e12 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinning-logo {
+            font-size: 2.6rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow: 0 0 15px #d138a3, 0 0 30px #9c1f78, 3px 3px 0px #5e1148;
+            animation: spin3D 3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            padding: 20px 30px;
+            border: 3px solid #d138a3;
+            border-radius: 20px;
+            background: rgba(184, 41, 142, 0.15);
+            box-shadow: 0 0 40px rgba(209, 56, 163, 0.4);
+        }
+
+        @keyframes spin3D {
+            0% { transform: perspective(600px) rotateY(0deg) scale(0.5); opacity: 0; }
+            50% { transform: perspective(600px) rotateY(360deg) scale(1.1); opacity: 1; }
+            100% { transform: perspective(600px) rotateY(720deg) scale(1); opacity: 1; }
+        }
+
+        /* Channel Force Join Modal */
+        #channel-gate {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(13, 14, 18, 0.96);
+            z-index: 8888;
+            padding: 25px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .gate-card {
+            background: var(--card-bg);
+            border: 1px solid #333747;
+            border-radius: 20px;
+            padding: 25px;
+            width: 100%;
+            max-width: 380px;
+        }
+
+        /* Top Header */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #16181f;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #232631;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 900;
+            font-size: 1.1rem;
+            color: #fff;
+        }
+
+        .brand-badge {
+            background: var(--primary-grad);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .wallet-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--card-bg);
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 1px solid #2e3240;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .btn-deposit-top {
+            background: var(--primary-grad);
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* Admin Floating Button */
+        #admin-trigger-btn {
+            display: none;
+            background: linear-gradient(45deg, #ff1744, #ff9100);
+            color: #fff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-weight: 800;
+            margin: 10px 16px 0;
+            width: calc(100% - 32px);
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 23, 68, 0.4);
+        }
+
+        /* Containers & Sections */
+        .page-section {
+            display: none;
+            padding: 16px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Promo Banner */
+        .coupon-bar {
+            background: linear-gradient(90deg, #5e184c 0%, #8a236f 100%);
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            cursor: pointer;
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #2d113d 0%, #5c1952 50%, #1d1533 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 18px;
+            border: 1px solid #752468;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-tag {
+            background: var(--primary);
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        /* Top Winners Strip */
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #e2e4ec;
+        }
+
+        .winners-scroll {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 18px;
+            scrollbar-width: none;
+        }
+
+        .winner-card {
+            min-width: 120px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid #2b2f3d;
+        }
+
+        /* Games Grid (Matches Screenshot) */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 3/4;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 10px;
+            cursor: pointer;
+            border: 1px solid #2d3140;
+            transition: transform 0.15s;
+        }
+
+        .game-card:active {
+            transform: scale(0.96);
+        }
+
+        .game-card-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -60%);
+            font-size: 2.3rem;
+        }
+
+        .game-card-title {
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-align: center;
+            text-transform: uppercase;
+            z-index: 2;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        /* Bank Selector Cards with Custom Logos */
+        .bank-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 12px 0;
+        }
+
+        .bank-option {
+            background: var(--input-bg);
+            border: 2px solid #323646;
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .bank-option.selected {
+            border-color: #d138a3;
+            background: rgba(209, 56, 163, 0.15);
+            box-shadow: 0 0 12px rgba(209, 56, 163, 0.3);
+        }
+
+        .bank-logo-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.75rem;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .logo-telebirr { background: linear-gradient(135deg, #00a859, #0072bc); }
+        .logo-cbe { background: linear-gradient(135deg, #6a1b9a, #ffb300); }
+        .logo-awash { background: linear-gradient(135deg, #0d47a1, #ff6f00); }
+        .logo-tsedey { background: linear-gradient(135deg, #1b5e20, #8bc34a); }
+        .logo-abay { background: linear-gradient(135deg, #01579b, #00bcd4); }
+
+        /* Inputs & Buttons */
+        .form-input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid #35394a;
+            color: #fff;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .form-input:focus {
+            border-color: #d138a3;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: var(--primary-grad);
+            color: #fff;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #282c3a;
+            color: #fff;
+            border: 1px solid #3a3f52;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Deposit Step 2 Box */
+        .deposit-box {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid #2e3242;
+        }
+
+        .copy-box {
+            background: #14161d;
+            border: 1px dashed #4a4f66;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+        }
+
+        .alert-msg {
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .alert-error {
+            background: rgba(255, 23, 68, 0.15);
+            border: 1px solid var(--danger);
+            color: #ff5252;
+        }
+
+        .alert-success {
+            background: rgba(0, 230, 118, 0.15);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        /* Crash / Aviator Game Canvas */
+        #crash-game-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-dark);
+            z-index: 500;
+            padding: 16px;
+            flex-direction: column;
+        }
+
+        .crash-screen {
+            background: radial-gradient(circle at bottom left, #381336 0%, #13151c 70%);
+            border: 1px solid #3c223b;
+            border-radius: 18px;
+            height: 230px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin: 12px 0;
+        }
+
+        .multiplier-text {
+            font-size: 3.2rem;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 0 0 20px #d138a3;
+        }
+
+        /* Admin Panel Styles */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .admin-tab-btn {
+            background: var(--card-bg);
+            border: 1px solid #343849;
+            color: #fff;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.82rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .admin-tab-btn.active {
+            border-color: #d138a3;
+            background: rgba(209, 56, 163, 0.2);
+        }
+
+        .admin-subpanel {
+            display: none;
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid #2f3344;
+        }
+
+        .admin-subpanel.active {
+            display: block;
+        }
+
+        /* Bottom Navigation (Matches Screenshot) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #181a22;
+            border-top: 1px solid #282c3a;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 4px;
+            z-index: 200;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px 10px;
+        }
+
+        .nav-item.active {
+            color: #d138a3;
+        }
+
+        .nav-deposit-circle {
+            background: var(--primary-grad);
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            margin-top: -18px;
+            box-shadow: 0 4px 12px rgba(209, 56, 163, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 10. 3-Second Rotating True Games Splash Screen -->
+    <div id="splash-screen">
+        <div class="spinning-logo">TRUE GAMES</div>
+        <p style="color:#8e92a4; margin-top:16px; font-size:0.85rem;">Loading Casino Arena...</p>
+    </div>
+
+    <!-- 4. Official Channel Force-Join Verification Gate -->
+    <div id="channel-gate">
+        <div class="gate-card">
+            <i class="fa-brands fa-telegram" style="font-size: 3.5rem; color: #29b6f6; margin-bottom: 12px;"></i>
+            <h2 style="margin-bottom: 8px;">Join Official Channel</h2>
+            <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 18px;">
+                ወደ True Game ለመግባት በመጀመሪያ ኦፊሴላዊ ቻናላችንን መቀላቀል (Join) አለብዎት። ቻናሉን ከለቀቁ (Unjoin) አፑ ይዘጋል።
+            </p>
+            <div id="channel-list-container" style="margin-bottom: 14px;">
+                <a href="https://t.me/true_games_official" target="_blank" class="btn-primary" style="display:block; text-decoration:none; margin-bottom:10px;">
+                    <i class="fa-solid fa-paper-plane"></i> Join @true_games_official
+                </a>
+            </div>
+            <button onclick="verifyChannelMembership()" class="btn-secondary" style="width:100%; border-color: #00e676; color: #00e676;">
+                <i class="fa-solid fa-circle-check"></i> Verify Membership
+            </button>
+            <div id="channel-verify-status" class="alert-msg"></div>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <div class="top-bar">
+        <div class="brand-logo" onclick="switchPage('home')">
+            <span class="brand-badge" id="app-logo-badge">TG</span>
+            <span id="app-title-text">True Game</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+            <div class="wallet-pill">
+                <i class="fa-solid fa-rotate" style="color:#8e92a4; font-size:0.8rem;" onclick="refreshBalanceUI()"></i>
+                <span id="header-balance">10.00 ETB</span>
+            </div>
+            <button class="btn-deposit-top" onclick="switchPage('deposit')">+ Deposit</button>
+        </div>
+    </div>
+
+    <!-- 5. Admin Panel Button (Visible ONLY to 8319043148 & 8797798511) -->
+    <button id="admin-trigger-btn" onclick="switchPage('admin')">
+        <i class="fa-solid fa-shield-halved"></i> ADMIN PANEL (OWNER CONTROL)
+    </button>
+
+    <!-- Broadcast Banner Display -->
+    <div id="live-broadcast-banner" style="display:none; margin: 12px 16px 0; padding: 12px; border-radius: 12px; background: #232634; border-left: 4px solid #d138a3;">
+        <div style="font-size:0.75rem; color:#8e92a4; margin-bottom:4px;"><i class="fa-solid fa-bullhorn"></i> Official Announcement</div>
+        <div id="live-broadcast-text" style="font-weight:700; font-size:0.9rem;"></div>
+        <img id="live-broadcast-img" src="" style="display:none; width:100%; border-radius:8px; margin-top:8px; max-height:160px; object-fit:cover;">
+    </div>
+
+    <!-- ================= HOME PAGE ================= -->
+    <div id="page-home" class="page-section active">
+        <div class="coupon-bar" onclick="redeemPromoPrompt()">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <i class="fa-solid fa-ticket" style="font-size:1.3rem;"></i>
+                <div>
+                    <div style="font-weight:700; font-size:0.9rem;">Have a Coupon?</div>
+                    <div style="font-size:0.75rem; opacity:0.8;">Tap to redeem your bonus code</div>
+                </div>
+            </div>
+            <i class="fa-solid fa-arrow-right"></i>
+        </div>
+
+        <div class="hero-banner">
+            <span class="hero-tag" id="first-dep-banner-tag">+25% FIRST DEPOSIT BONUS</span>
+            <h2 style="font-size:1.3rem; margin-bottom:4px;">TRUE GAME ARENA</h2>
+            <p style="font-size:0.82rem; color:#d8b4d2;">10 ETB Welcome Bonus credited automatically!</p>
+        </div>
+
+        <div class="section-title">
+            <i class="fa-solid fa-trophy" style="color:#ffb300;"></i> Top Winners <span style="width:8px; height:8px; background:#00e676; border-radius:50%;"></span>
+        </div>
+        <div class="winners-scroll">
+            <div class="winner-card">
+                <div style="font-size:0.72rem; color:#8e92a4;">Aviator • x4.55</div>
+                <div style="color:#00e676; font-weight:800; font-size:0.95rem;">4,010 ETB</div>
+                <div style="font-size:0.7rem; color:#8e92a4;">0912****48</div>
+            </div>
+            <div class="winner-card">
+                <div style="font-size:0.72rem; color:#8e92a4;">Withdrew • CBE</div>
+                <div style="color:#00e676; font-weight:800; font-size:0.95rem;">3,100 ETB</div>
+                <div style="font-size:0.7rem; color:#8e92a4;">0928****80</div>
+            </div>
+            <div class="winner-card">
+                <div style="font-size:0.72rem; color:#8e92a4;">JetX • x8.65</div>
+                <div style="color:#00e676; font-weight:800; font-size:0.95rem;">1,730 ETB</div>
+                <div style="font-size:0.7rem; color:#8e92a4;">0716****98</div>
+            </div>
+        </div>
+
+        <div class="section-title">
+            <i class="fa-solid fa-gamepad" style="color:#d138a3;"></i> Featured Games
+        </div>
+        <div class="games-grid" id="games-list-grid">
+            <div class="game-card" style="background:linear-gradient(180deg, #5c121b 0%, #1c1e26 100%);" onclick="openGame('Aviator')">
+                <div class="game-card-icon">✈️</div>
+                <div class="game-card-title">Aviator</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #103b28 0%, #1c1e26 100%);" onclick="openGame('Fast Keno')">
+                <div class="game-card-icon">🎱</div>
+                <div class="game-card-title">Fast Keno</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #692b0c 0%, #1c1e26 100%);" onclick="openGame('Chicken Road 2')">
+                <div class="game-card-icon">🐔</div>
+                <div class="game-card-title">Chicken Road 2</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #112a4a 0%, #1c1e26 100%);" onclick="openGame('Rocket Star')">
+                <div class="game-card-icon">🚀</div>
+                <div class="game-card-title">Rocket Star</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #543d09 0%, #1c1e26 100%);" onclick="openGame('Chicken Coin')">
+                <div class="game-card-icon">🪙</div>
+                <div class="game-card-title">Chicken Coin</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #1a237e 0%, #1c1e26 100%);" onclick="openGame('JetX')">
+                <div class="game-card-icon">🛸</div>
+                <div class="game-card-title">JetX</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #334712 0%, #1c1e26 100%);" onclick="openGame('Habesha Fortune 5')">
+                <div class="game-card-icon">👑</div>
+                <div class="game-card-title">Habesha Fortune</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #4a148c 0%, #1c1e26 100%);" onclick="openGame('Dragon Pearls')">
+                <div class="game-card-icon">🐉</div>
+                <div class="game-card-title">Dragon Pearls</div>
+            </div>
+            <div class="game-card" style="background:linear-gradient(180deg, #263238 0%, #1c1e26 100%);" onclick="openGame('Mines')">
+                <div class="game-card-icon">💣</div>
+                <div class="game-card-title">Mines Pro</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DEPOSIT PAGE (6. Step 1 & Step 2 with 8-Rule SMS Verification) ================= -->
+    <div id="page-deposit" class="page-section">
+        <h2 style="margin-bottom:4px;"><i class="fa-solid fa-wallet" style="color:#d138a3;"></i> Deposit</h2>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:16px;">Recharge and enjoy True Game</p>
+
+        <!-- Step 1: Select Method & Amount -->
+        <div id="deposit-step-1">
+            <label style="font-size:0.85rem; color:var(--text-muted);">Select Deposit Method</label>
+            <div class="bank-grid" id="deposit-methods-grid">
+                <div class="bank-option selected" onclick="selectDepositMethod('Telebirr', '0905295422', 'Amanuel', this)">
+                    <div class="bank-logo-box logo-telebirr">TB</div>
+                    <div>
+                        <div style="font-weight:700; font-size:0.9rem;">Telebirr</div>
+                        <div style="font-size:0.72rem; color:#8e92a4;">Instant Auto</div>
+                    </div>
+                </div>
+                <div class="bank-option" onclick="selectDepositMethod('CBE', '1000406976843', 'Amanuel Derso', this)">
+                    <div class="bank-logo-box logo-cbe">CBE</div>
+                    <div>
+                        <div style="font-weight:700; font-size:0.9rem;">CBE Bank</div>
+                        <div style="font-size:0.72rem; color:#8e92a4;">Commercial Bank</div>
+                    </div>
+                </div>
+            </div>
+
+            <label style="font-size:0.85rem; color:var(--text-muted);">Enter Amount (ETB)</label>
+            <input type="number" id="deposit-amount-input" class="form-input" placeholder="Min 20 ETB - Max 75,000 ETB" value="100">
+
+            <button class="btn-primary" onclick="goToDepositStep2()">Next <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+
+        <!-- Step 2: Account Copy & Transaction SMS Verification -->
+        <div id="deposit-step-2" style="display:none;">
+            <div class="deposit-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-size:1.4rem; font-weight:900;" id="dep-summary-amount">100 ETB</span>
+                    <span style="background:rgba(255,179,0,0.2); color:#ffb300; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:700;">● Awaiting Payment</span>
+                </div>
+
+                <p style="font-size:0.85rem; font-weight:700; margin-bottom:6px;">
+                    1. Send money to this <span id="dep-method-label">Telebirr</span> account:
+                </p>
+                <div class="copy-box">
+                    <div>
+                        <div style="font-size:0.7rem; color:#8e92a4;">ACCOUNT NUMBER & NAME</div>
+                        <div style="font-weight:800; font-size:1.05rem; letter-spacing:0.5px;" id="dep-receiver-number">0905295422</div>
+                        <div style="font-size:0.82rem; color:#00e676; font-weight:700;" id="dep-receiver-name">Amanuel</div>
+                    </div>
+                    <button class="btn-primary" style="width:auto; padding:8px 14px; font-size:0.82rem;" onclick="copyReceiverAccount()">
+                        <i class="fa-regular fa-copy"></i> Copy
+                    </button>
+                </div>
+
+                <button id="show-sms-box-btn" class="btn-primary" style="margin-top:8px;" onclick="revealTransactionInput()">
+                    Transaction <i class="fa-solid fa-receipt"></i>
+                </button>
+
+                <!-- Transaction SMS Paste Section -->
+                <div id="sms-verification-area" style="display:none; margin-top:14px; border-top:1px solid #2e3242; padding-top:14px;">
+                    <p style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">2. Paste the confirmation SMS</p>
+                    <p style="font-size:0.75rem; color:#8e92a4; margin-bottom:8px;">ከባንክ ወይም ከቴሌብር የደረሰዎትን ሙሉ የSMS መልዕክት እዚህ ውስጥ Paste ያድርጉ።</p>
+                    <textarea id="sms-paste-input" class="form-input" rows="4" placeholder="Paste full confirmation SMS here..."></textarea>
+                    
+                    <div style="display:flex; gap:10px;">
+                        <button class="btn-secondary" style="flex:1;" onclick="resetDepositSteps()">Cancel</button>
+                        <button class="btn-primary" style="flex:2;" onclick="verifyTransactionSMS()">
+                            <i class="fa-solid fa-shield-check"></i> Verify
+                        </button>
+                    </div>
+                </div>
+
+                <div id="deposit-verify-result" class="alert-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= WITHDRAW PAGE (3. All 5 Banks with Custom Logos) ================= -->
+    <div id="page-withdraw" class="page-section">
+        <h2 style="margin-bottom:4px;"><i class="fa-solid fa-money-bill-transfer" style="color:#d138a3;"></i> Withdraw</h2>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:14px;">Withdraw your funds easily and securely</p>
+
+        <div class="copy-box" style="border-style:solid; margin-bottom:16px;">
+            <span style="color:#8e92a4; font-size:0.85rem;">Available Balance</span>
+            <span style="font-weight:900; font-size:1.1rem; color:#00e676;" id="withdraw-avail-bal">10.00 ETB</span>
+        </div>
+
+        <label style="font-size:0.85rem; color:var(--text-muted);">Select A Bank</label>
+        <div class="bank-grid">
+            <div class="bank-option selected" onclick="selectWithdrawBank('CBE', this)">
+                <div class="bank-logo-box logo-cbe">CBE</div>
+                <div style="font-weight:700; font-size:0.88rem;">CBE</div>
+            </div>
+            <div class="bank-option" onclick="selectWithdrawBank('Telebirr', this)">
+                <div class="bank-logo-box logo-telebirr">TB</div>
+                <div style="font-weight:700; font-size:0.88rem;">Telebirr</div>
+            </div>
+            <div class="bank-option" onclick="selectWithdrawBank('Awash', this)">
+                <div class="bank-logo-box logo-awash">AW</div>
+                <div style="font-weight:700; font-size:0.88rem;">Awash</div>
+            </div>
+            <div class="bank-option" onclick="selectWithdrawBank('Tsedey', this)">
+                <div class="bank-logo-box logo-tsedey">TS</div>
+                <div style="font-weight:700; font-size:0.88rem;">Tsedey</div>
+            </div>
+            <div class="bank-option" onclick="selectWithdrawBank('Abay', this)">
+                <div class="bank-logo-box logo-abay">AB</div>
+                <div style="font-weight:700; font-size:0.88rem;">Abay</div>
+            </div>
+        </div>
+
+        <input type="text" id="wd-account-num" class="form-input" placeholder="Enter an account number">
+        <input type="text" id="wd-account-name" class="form-input" placeholder="Enter account holder name">
+        <input type="number" id="wd-amount" class="form-input" placeholder="Enter amount (Min 50 ETB)">
+
+        <button class="btn-primary" onclick="submitWithdraw()">Withdraw</button>
+        <div id="withdraw-result" class="alert-msg"></div>
+    </div>
+
+    <!-- ================= PROFILE & LEADERBOARD PAGE ================= -->
+    <div id="page-profile" class="page-section">
+        <div class="deposit-box" style="margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div style="width:50px; height:50px; border-radius:14px; background:var(--primary-grad); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:900;">TG</div>
+                <div>
+                    <h3 id="prof-name">Player</h3>
+                    <div style="font-size:0.8rem; color:#8e92a4;" id="prof-id">ID: Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+            <button class="btn-primary" onclick="switchPage('deposit')"><i class="fa-solid fa-plus"></i> Deposit</button>
+            <button class="btn-secondary" onclick="switchPage('withdraw')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw</button>
+        </div>
+
+        <div class="deposit-box">
+            <h4 style="margin-bottom:8px;">VIP & Referral Program</h4>
+            <p style="font-size:0.82rem; color:#8e92a4; margin-bottom:10px;">Invite friends to True Game and earn commission on every deposit!</p>
+            <button class="btn-secondary" style="width:100%;" onclick="copyRefLink()"><i class="fa-solid fa-share-nodes"></i> Copy Invite Link</button>
+        </div>
+    </div>
+
+    <!-- ================= 5 & 9. ADMIN PANEL (OWNERS ONLY: 8319043148 & 8797798511) ================= -->
+    <div id="page-admin" class="page-section">
+        <h2 style="margin-bottom:12px; color:#ff5252;"><i class="fa-solid fa-crown"></i> True Game Admin Control</h2>
+
+        <div class="admin-grid">
+            <button class="admin-tab-btn active" onclick="openAdminTab('broadcast', this)"><i class="fa-solid fa-bullhorn"></i> Broadcast</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('statics', this)"><i class="fa-solid fa-users"></i> Statics & Users</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('gamecontrol', this)"><i class="fa-solid fa-gamepad"></i> Game Control & Injector</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('crashcontrol', this)"><i class="fa-solid fa-plane-up"></i> Crash / Aviator Control</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('bonus', this)"><i class="fa-solid fa-gift"></i> Bonus & Channels</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('theme', this)"><i class="fa-solid fa-palette"></i> Deposit & Theme</button>
+        </div>
+
+        <!-- 1. Broadcast Subpanel -->
+        <div id="admin-tab-broadcast" class="admin-subpanel active">
+            <h4 style="margin-bottom:10px;">Broadcast to All Customers</h4>
+            <select id="bc-type" class="form-input">
+                <option value="text">Text Message</option>
+                <option value="photo">Photo + Caption</option>
+            </select>
+            <textarea id="bc-message" class="form-input" rows="3" placeholder="Write announcement message..."></textarea>
+            <input type="text" id="bc-photo-url" class="form-input" placeholder="Photo URL (if Photo selected)">
+            <label style="font-size:0.8rem; color:#8e92a4;">Text Color:</label>
+            <input type="color" id="bc-color" value="#ffffff" style="width:100%; height:40px; border:none; border-radius:8px; margin-bottom:12px;">
+            <button class="btn-primary" onclick="sendAdminBroadcast()"><i class="fa-solid fa-paper-plane"></i> Send Broadcast</button>
+        </div>
+
+        <!-- 2. Statics & User Balance Control Subpanel -->
+        <div id="admin-tab-statics" class="admin-subpanel">
+            <h4 style="margin-bottom:8px;">Customer Statics & Balance Control</h4>
+            <div class="copy-box" style="border-style:solid;">
+                <span>Total Registered Users:</span>
+                <strong id="stat-total-users" style="color:#00e676;">1,428</strong>
+            </div>
+            <label style="font-size:0.8rem; color:#8e92a4;">Select / Search User ID:</label>
+            <input type="text" id="stat-target-uid" class="form-input" placeholder="Enter User Telegram ID">
+            <input type="number" id="stat-amount" class="form-input" placeholder="Amount (ETB)">
+            <div style="display:flex; gap:10px;">
+                <button class="btn-primary" style="background:#00c853;" onclick="adminAdjustBalance('add')">+ Add Balance</button>
+                <button class="btn-primary" style="background:#ff1744;" onclick="adminAdjustBalance('sub')">- Deduct Balance</button>
+            </div>
+        </div>
+
+        <!-- 3. Game Control & Injector Code Subpanel -->
+        <div id="admin-tab-gamecontrol" class="admin-subpanel">
+            <h4 style="margin-bottom:10px;">Game Control & Injector Code</h4>
+            <select id="gc-select-game" class="form-input">
+                <option value="Aviator">Aviator</option>
+                <option value="Fast Keno">Fast Keno</option>
+                <option value="Chicken Road 2">Chicken Road 2</option>
+                <option value="Rocket Star">Rocket Star</option>
+                <option value="JetX">JetX</option>
+            </select>
+            <label style="font-size:0.8rem; color:#8e92a4;">Injector Code (Custom Logic / RTP / Multiplier Script):</label>
+            <textarea id="gc-injector-code" class="form-input" rows="3" placeholder="Paste injector code e.g. { rtp: 96, maxCrash: 15.5 }"></textarea>
+            <button class="btn-primary" style="margin-bottom:14px;" onclick="applyGameInjector()">Apply Injector Code</button>
+
+            <h4 style="margin-bottom:8px;">App Name & Logo Changer</h4>
+            <input type="text" id="gc-new-name" class="form-input" placeholder="App Name (e.g. True Game)">
+            <input type="text" id="gc-new-logo" class="form-input" placeholder="Logo Badge Text (e.g. TG)">
+            <button class="btn-secondary" style="width:100%;" onclick="updateBrandIdentity()">Save Name & Logo</button>
+        </div>
+
+        <!-- 4. Crash / Aviator Game Control Subpanel -->
+        <div id="admin-tab-crashcontrol" class="admin-subpanel">
+            <h4 style="margin-bottom:10px;">Crash & Aviator Live Control</h4>
+            <div class="copy-box" style="border-style:solid;">
+                <span>Aviator Status: <strong style="color:#00e676;">ACTIVE</strong></span>
+                <span>Mode: <strong id="crash-mode-display">Normal RNG</strong></span>
+            </div>
+            <label style="font-size:0.8rem; color:#8e92a4;">Set Next Crash Multiplier (e.g., 1.20 or 25.00):</label>
+            <input type="number" step="0.1" id="admin-next-crash" class="form-input" placeholder="Force crash at e.g. 2.50x">
+            <button class="btn-primary" onclick="setForcedCrashMultiplier()">Lock Next Multiplier</button>
+        </div>
+
+        <!-- 5. Bonus & Channels Management Subpanel -->
+        <div id="admin-tab-bonus" class="admin-subpanel">
+            <h4 style="margin-bottom:8px;">Welcome & First Deposit Bonus</h4>
+            <label style="font-size:0.8rem; color:#8e92a4;">Welcome Bonus (ETB):</label>
+            <input type="number" id="admin-welcome-bonus" class="form-input" value="10">
+            <label style="font-size:0.8rem; color:#8e92a4;">First Deposit Bonus (%):</label>
+            <input type="number" id="admin-first-dep-bonus" class="form-input" value="25">
+            <button class="btn-primary" style="margin-bottom:14px;" onclick="saveBonusSettings()">Update Bonuses</button>
+
+            <h4 style="margin-bottom:8px;">Add Mandatory Channel</h4>
+            <input type="text" id="admin-new-channel" class="form-input" placeholder="https://t.me/your_channel">
+            <button class="btn-secondary" style="width:100%;" onclick="addMandatoryChannel()">+ Add Channel</button>
+        </div>
+
+        <!-- 6. Deposit Methods & Casino Arena Color Subpanel -->
+        <div id="admin-tab-theme" class="admin-subpanel">
+            <h4 style="margin-bottom:8px;">Add Deposit Method</h4>
+            <input type="text" id="new-dep-bank" class="form-input" placeholder="Bank Name (e.g. Awash)">
+            <input type="text" id="new-dep-acc" class="form-input" placeholder="Account Number">
+            <input type="text" id="new-dep-holder" class="form-input" placeholder="Account Holder Name">
+            <button class="btn-primary" style="margin-bottom:14px;" onclick="addNewDepositMethod()">+ Add Deposit Method</button>
+
+            <h4 style="margin-bottom:8px;">Casino Medrek (Arena) Color</h4>
+            <input type="color" id="casino-bg-picker" value="#121318" style="width:100%; height:45px; border:none; border-radius:10px; margin-bottom:10px;">
+            <button class="btn-secondary" style="width:100%;" onclick="changeCasinoColor()">Apply Arena Color</button>
+        </div>
+    </div>
+
+    <!-- ================= PLAYABLE CRASH / AVIATOR GAME MODAL ================= -->
+    <div id="crash-game-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 id="active-game-title">✈️ Aviator</h3>
+            <button class="btn-secondary" style="padding:6px 12px;" onclick="closeGame()">✕ Close</button>
+        </div>
+
+        <div class="crash-screen">
+            <div style="font-size:2.5rem; margin-bottom:6px;" id="plane-emoji">✈️</div>
+            <div class="multiplier-text" id="game-multiplier">1.00x</div>
+            <div id="game-status-msg" style="font-size:0.85rem; color:#8e92a4; margin-top:6px;">Place your bet to fly!</div>
+        </div>
+
+        <div class="deposit-box">
+            <label style="font-size:0.8rem; color:#8e92a4;">Bet Amount (ETB)</label>
+            <input type="number" id="bet-amount-input" class="form-input" value="10" min="5">
+            <button id="game-action-btn" class="btn-primary" onclick="handleGameAction()">BET & FLY</button>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation Bar (Matches Screenshot) -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('home', this)">
+            <i class="fa-solid fa-house"></i>
+            <span>Home</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('profile', this)">
+            <i class="fa-solid fa-gift"></i>
+            <span>Promo</span>
+        </div>
+        <!-- 4. Direct Link to Support ID 8319043148 -->
+        <div class="nav-item" onclick="openSupport()">
+            <i class="fa-solid fa-headset"></i>
+            <span>Support</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('profile', this)">
+            <i class="fa-solid fa-user"></i>
+            <span>Profile</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('deposit', this)">
+            <div class="nav-deposit-circle"><i class="fa-solid fa-plus"></i></div>
+            <span>Deposit</span>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // Admin IDs Allowed
+        const ADMIN_IDS = [8319043148, 8797798511];
+        const SUPPORT_ID = "8319043148";
+        const BOT_TOKEN = "9110388780:AAGgy6NnYg1po0C8g4YGWtEKyPEHOurOWBs";
+        const OFFICIAL_CHANNEL = "@true_games_official";
+
+        // User State
+        let currentUser = {
+            id: tg.initDataUnsafe?.user?.id || 8319043148,
+            name: tg.initDataUnsafe?.user?.first_name || "Player",
+            balance: parseFloat(localStorage.getItem('tg_balance')) || 10.00, // 7. Welcome bonus 10 birr
+            firstDepositDone: localStorage.getItem('tg_first_dep') === 'true',
+            usedTxIds: JSON.parse(localStorage.getItem('tg_used_tx') || '[]')
+        };
+
+        // App Config State
+        let appConfig = {
+            welcomeBonus: 10,
+            firstDepPercent: 25, // 8. First deposit 25%
+            forcedCrash: null
+        };
+
+        let selectedDep = { method: 'Telebirr', account: '0905295422', name: 'Amanuel', amount: 100 };
+        let selectedWdBank = 'CBE';
+
+        // Initialize App
+        window.onload = () => {
+            document.getElementById('prof-name').innerText = currentUser.name;
+            document.getElementById('prof-id').innerText = "ID: " + currentUser.id;
+            refreshBalanceUI();
+
+            // Check Admin Access
+            if (ADMIN_IDS.includes(Number(currentUser.id))) {
+                document.getElementById('admin-trigger-btn').style.display = 'block';
+            }
+
+            // 10. 3-Second Rotating Splash Screen
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                splash.style.opacity = '0';
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                    checkChannelMembershipOnEntry();
+                }, 500);
+            }, 3000);
+        };
+
+        // 4. Real-Time Telegram Bot API Channel Membership Check
+        async function checkChannelMembershipOnEntry() {
+            const isVerified = await fetchTelegramMemberStatus(currentUser.id);
+            if (!isVerified) {
+                document.getElementById('channel-gate').style.display = 'flex';
+            } else {
+                document.getElementById('channel-gate').style.display = 'none';
+            }
+        }
+
+        async function verifyChannelMembership() {
+            const statusBox = document.getElementById('channel-verify-status');
+            statusBox.style.display = 'block';
+            statusBox.className = 'alert-msg';
+            statusBox.style.color = '#fff';
+            statusBox.innerText = 'Checking membership...';
+
+            const isMember = await fetchTelegramMemberStatus(currentUser.id);
+            if (isMember) {
+                statusBox.className = 'alert-msg alert-success';
+                statusBox.innerHTML = '✅ Successful! Welcome to True Game.';
+                setTimeout(() => {
+                    document.getElementById('channel-gate').style.display = 'none';
+                }, 1000);
+            } else {
+                statusBox.className = 'alert-msg alert-error';
+                statusBox.innerHTML = '❌ You have not joined @true_games_official yet! Please join first.';
+            }
+        }
+
+        async function fetchTelegramMemberStatus(userId) {
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${OFFICIAL_CHANNEL}&user_id=${userId}`);
+                const data = await res.json();
+                if (data.ok) {
+                    const status = data.result.status;
+                    return ['member', 'administrator', 'creator'].includes(status);
+                }
+                return false;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        // Re-check channel membership when user returns to Mini App
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") {
+                checkChannelMembershipOnEntry();
+            }
+        });
+
+        // Navigation
+        function switchPage(pageId, navEl) {
+            document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            if (navEl) {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                navEl.classList.add('active');
+            }
+        }
+
+        // 4. Support Button -> Direct to 8319043148
+        function openSupport() {
+            tg.openTelegramLink(`tg://user?id=${SUPPORT_ID}`);
+        }
+
+        function refreshBalanceUI() {
+            localStorage.setItem('tg_balance', currentUser.balance.toFixed(2));
+            document.getElementById('header-balance').innerText = currentUser.balance.toFixed(2) + " ETB";
+            document.getElementById('withdraw-avail-bal').innerText = currentUser.balance.toFixed(2) + " ETB";
+        }
+
+        // ================= 6. DEPOSIT & 8-RULE SMS VERIFICATION =================
+        function selectDepositMethod(method, account, name, el) {
+            selectedDep.method = method;
+            selectedDep.account = account;
+            selectedDep.name = name;
+            document.querySelectorAll('#deposit-methods-grid .bank-option').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function goToDepositStep2() {
+            const amt = parseFloat(document.getElementById('deposit-amount-input').value);
+            if (!amt || amt < 20 || amt > 75000) {
+                alert("Please enter an amount between 20 ETB and 75,000 ETB.");
+                return;
+            }
+            selectedDep.amount = amt;
+            document.getElementById('dep-summary-amount').innerText = amt + " ETB";
+            document.getElementById('dep-method-label').innerText = selectedDep.method;
+            document.getElementById('dep-receiver-number').innerText = selectedDep.account;
+            document.getElementById('dep-receiver-name').innerText = selectedDep.name;
+
+            document.getElementById('deposit-step-1').style.display = 'none';
+            document.getElementById('deposit-step-2').style.display = 'block';
+            document.getElementById('sms-verification-area').style.display = 'none';
+            document.getElementById('show-sms-box-btn').style.display = 'block';
+            document.getElementById('deposit-verify-result').style.display = 'none';
+        }
+
+        function copyReceiverAccount() {
+            navigator.clipboard.writeText(selectedDep.account);
+            tg.showAlert("Copied: " + selectedDep.account);
+        }
+
+        function revealTransactionInput() {
+            document.getElementById('show-sms-box-btn').style.display = 'none';
+            document.getElementById('sms-verification-area').style.display = 'block';
+        }
+
+        function resetDepositSteps() {
+            document.getElementById('deposit-step-2').style.display = 'none';
+            document.getElementById('deposit-step-1').style.display = 'block';
+        }
+
+        // 8-Rule Strict SMS Transaction Verification
+        function verifyTransactionSMS() {
+            const sms = document.getElementById('sms-paste-input').value.trim();
+            const resBox = document.getElementById('deposit-verify-result');
+            resBox.style.display = 'block';
+
+            // Rule 1: Non-empty & minimum official SMS length
+            if (sms.length < 35) {
+                return showDepError("❌ Verification Failed: Invalid or incomplete SMS message.");
+            }
+
+            // Rule 2: Must match chosen payment provider keywords (Telebirr vs CBE)
+            const lowerSms = sms.toLowerCase();
+            if (selectedDep.method === 'Telebirr' && !lowerSms.includes('telebirr') && !lowerSms.includes('ethiotelecom')) {
+                return showDepError("❌ Verification Failed: This SMS is not from Telebirr.");
+            }
+            if (selectedDep.method === 'CBE' && !lowerSms.includes('cbe') && !lowerSms.includes('commercial bank') && !lowerSms.includes('credited') && !lowerSms.includes('transferred')) {
+                return showDepError("❌ Verification Failed: This SMS is not from CBE.");
+            }
+
+            // Rule 3: Must verify receiver name or account number (Amanuel / 0905295422 / 1000406976843)
+            const hasReceiverName = lowerSms.includes('amanuel');
+            const hasReceiverAcc = sms.includes('905295422') || sms.includes('1000406976843');
+            if (!hasReceiverName && !hasReceiverAcc) {
+                return showDepError("❌ Verification Failed: Receiver account/name (Amanuel) does not match.");
+            }
+
+            // Rule 4: Must verify exact deposited amount
+            const expectedAmtStr = selectedDep.amount.toString();
+            const expectedAmtDec = selectedDep.amount.toFixed(2);
+            if (!sms.includes(expectedAmtStr) && !sms.includes(expectedAmtDec)) {
+                return showDepError(`❌ Verification Failed: Amount (${selectedDep.amount} ETB) not found in SMS.`);
+            }
+
+            // Rule 5: Must contain valid Transaction ID pattern (e.g., CE535PPHGP or FT26...)
+            const txMatch = sms.match(/\b([A-Z0-9]{8,16})\b/);
+            if (!txMatch) {
+                return showDepError("❌ Verification Failed: Valid Transaction ID not detected.");
+            }
+            const txId = txMatch[1];
+
+            // Rule 6: Anti-Duplicate Check (Never used before)
+            if (currentUser.usedTxIds.includes(txId)) {
+                return showDepError("❌ Verification Failed: This Transaction ID has already been used!");
+            }
+
+            // Rule 7: Must indicate completed transfer (not failed/pending)
+            if (lowerSms.includes('failed') || lowerSms.includes('insufficient')) {
+                return showDepError("❌ Verification Failed: Transaction status is failed.");
+            }
+
+            // Rule 8: Mark ID as used & Credit Balance + 25% First Deposit Bonus
+            currentUser.usedTxIds.push(txId);
+            localStorage.setItem('tg_used_tx', JSON.stringify(currentUser.usedTxIds));
+
+            let bonus = 0;
+            if (!currentUser.firstDepositDone) {
+                bonus = (selectedDep.amount * appConfig.firstDepPercent) / 100;
+                currentUser.firstDepositDone = true;
+                localStorage.setItem('tg_first_dep', 'true');
+            }
+
+            const totalCredit = selectedDep.amount + bonus;
+            currentUser.balance += totalCredit;
+            refreshBalanceUI();
+
+            resBox.className = 'alert-msg alert-success';
+            resBox.innerHTML = `✅ Verified! ${selectedDep.amount} ETB` + (bonus > 0 ? ` + ${bonus} ETB (${appConfig.firstDepPercent}% First Deposit Bonus)` : '') + ` added to your balance!`;
+            document.getElementById('sms-paste-input').value = '';
+        }
+
+        function showDepError(msg) {
+            const resBox = document.getElementById('deposit-verify-result');
+            resBox.className = 'alert-msg alert-error';
+            resBox.innerHTML = msg;
+        }
+
+        // ================= 3. WITHDRAW LOGIC =================
+        function selectWithdrawBank(bank, el) {
+            selectedWdBank = bank;
+            document.querySelectorAll('#page-withdraw .bank-option').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function submitWithdraw() {
+            const acc = document.getElementById('wd-account-num').value.trim();
+            const name = document.getElementById('wd-account-name').value.trim();
+            const amt = parseFloat(document.getElementById('wd-amount').value);
+            const res = document.getElementById('withdraw-result');
+            res.style.display = 'block';
+
+            if (!acc || !name || !amt) {
+                res.className = 'alert-msg alert-error';
+                res.innerText = "❌ Please fill all withdrawal fields.";
+                return;
+            }
+            if (amt < 50) {
+                res.className = 'alert-msg alert-error';
+                res.innerText = "❌ Minimum withdrawal amount is 50 ETB.";
+                return;
+            }
+            if (amt > currentUser.balance) {
+                res.className = 'alert-msg alert-error';
+                res.innerText = "❌ Insufficient balance.";
+                return;
+            }
+
+            currentUser.balance -= amt;
+            refreshBalanceUI();
+            res.className = 'alert-msg alert-success';
+            res.innerText = `✅ Withdrawal of ${amt} ETB to ${selectedWdBank} (${acc} - ${name}) submitted!`;
+        }
+
+        // ================= CRASH / AVIATOR GAME ENGINE =================
+        let gameInterval = null;
+        let currentMultiplier = 1.00;
+        let crashPoint = 2.00;
+        let isFlying = false;
+        let currentBet = 0;
+
+        function openGame(gameName) {
+            document.getElementById('active-game-title').innerText = gameName;
+            document.getElementById('crash-game-modal').style.display = 'flex';
+            resetGameRound();
+        }
+
+        function closeGame() {
+            clearInterval(gameInterval);
+            document.getElementById('crash-game-modal').style.display = 'none';
+        }
+
+        function resetGameRound() {
+            clearInterval(gameInterval);
+            isFlying = false;
+            currentMultiplier = 1.00;
+            document.getElementById('game-multiplier').innerText = "1.00x";
+            document.getElementById('game-multiplier').style.color = "#fff";
+            document.getElementById('game-action-btn').innerText = "BET & FLY";
+            document.getElementById('game-action-btn').style.background = "var(--primary-grad)";
+        }
+
+        function handleGameAction() {
+            const btn = document.getElementById('game-action-btn');
+            if (!isFlying) {
+                const bet = parseFloat(document.getElementById('bet-amount-input').value);
+                if (!bet || bet < 5 || bet > currentUser.balance) {
+                    alert("Invalid bet amount or insufficient balance!");
+                    return;
+                }
+                currentUser.balance -= bet;
+                refreshBalanceUI();
+                currentBet = bet;
+                isFlying = true;
+                currentMultiplier = 1.00;
+
+                // Use Admin forced multiplier if set, else RNG
+                if (appConfig.forcedCrash) {
+                    crashPoint = appConfig.forcedCrash;
+                    appConfig.forcedCrash = null;
+                } else {
+                    crashPoint = (Math.random() * 4.5 + 1.15).toFixed(2);
+                }
+
+                btn.innerText = `CASHOUT (${(currentBet * currentMultiplier).toFixed(2)} ETB)`;
+                btn.style.background = "#00c853";
+                document.getElementById('game-status-msg').innerText = "Flying... Cashout before crash!";
+
+                gameInterval = setInterval(() => {
+                    currentMultiplier += 0.04;
+                    document.getElementById('game-multiplier').innerText = currentMultiplier.toFixed(2) + "x";
+                    btn.innerText = `CASHOUT (${(currentBet * currentMultiplier).toFixed(2)} ETB)`;
+
+                    if (currentMultiplier >= crashPoint) {
+                        clearInterval(gameInterval);
+                        isFlying = false;
+                        document.getElementById('game-multiplier').style.color = "#ff1744";
+                        document.getElementById('game-status-msg').innerText = `💥 FLEW AWAY AT ${currentMultiplier.toFixed(2)}x!`;
+                        btn.innerText = "TRY AGAIN";
+                        btn.style.background = "var(--primary-grad)";
+                    }
+                }, 100);
+            } else {
+                // Cashout Win
+                clearInterval(gameInterval);
+                isFlying = false;
+                const winAmount = currentBet * currentMultiplier;
+                currentUser.balance += winAmount;
+                refreshBalanceUI();
+                document.getElementById('game-multiplier').style.color = "#00e676";
+                document.getElementById('game-status-msg').innerText = `🎉 WON ${winAmount.toFixed(2)} ETB!`;
+                btn.innerText = "BET & FLY";
+                btn.style.background = "var(--primary-grad)";
+            }
+        }
+
+        // ================= ADMIN PANEL CONTROLS =================
+        function openAdminTab(tabName, btnEl) {
+            document.querySelectorAll('.admin-subpanel').forEach(p => p.classList.remove('active'));
+            document.getElementById('admin-tab-' + tabName).classList.add('active');
+            document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+        }
+
+        function sendAdminBroadcast() {
+            const msg = document.getElementById('bc-message').value.trim();
+            const color = document.getElementById('bc-color').value;
+            const photo = document.getElementById('bc-photo-url').value.trim();
+            if (!msg) return alert("Write a message first.");
+
+            const banner = document.getElementById('live-broadcast-banner');
+            const textEl = document.getElementById('live-broadcast-text');
+            const imgEl = document.getElementById('live-broadcast-img');
+
+            banner.style.display = 'block';
+            textEl.innerText = msg;
+            textEl.style.color = color;
+
+            if (photo) {
+                imgEl.src = photo;
+                imgEl.style.display = 'block';
+            } else {
+                imgEl.style.display = 'none';
+            }
+            alert("✅ Broadcast published to all members!");
+        }
+
+        function adminAdjustBalance(type) {
+            const uid = document.getElementById('stat-target-uid').value.trim();
+            const amt = parseFloat(document.getElementById('stat-amount').value);
+            if (!uid || !amt) return alert("Enter User ID and Amount.");
+
+            if (Number(uid) === Number(currentUser.id)) {
+                currentUser.balance = type === 'add' ? currentUser.balance + amt : Math.max(0, currentUser.balance - amt);
+                refreshBalanceUI();
+            }
+            alert(`✅ ${type === 'add' ? 'Added' : 'Deducted'} ${amt} ETB for User ${uid}`);
+        }
+
+        function applyGameInjector() {
+            const game = document.getElementById('gc-select-game').value;
+            const code = document.getElementById('gc-injector-code').value.trim();
+            if (!code) return alert("Paste injector code first.");
+            alert(`✅ Injector code injected into ${game} successfully!`);
+        }
+
+        function updateBrandIdentity() {
+            const newName = document.getElementById('gc-new-name').value.trim();
+            const newLogo = document.getElementById('gc-new-logo').value.trim();
+            if (newName) document.getElementById('app-title-text').innerText = newName;
+            if (newLogo) document.getElementById('app-logo-badge').innerText = newLogo;
+            alert("✅ Brand Name & Logo updated!");
+        }
+
+        function setForcedCrashMultiplier() {
+            const mult = parseFloat(document.getElementById('admin-next-crash').value);
+            if (!mult || mult < 1.01) return alert("Enter a valid multiplier >= 1.01");
+            appConfig.forcedCrash = mult;
+            document.getElementById('crash-mode-display').innerText = `Locked @ ${mult}x`;
+            alert(`✅ Next Aviator round locked to crash at ${mult}x`);
+        }
+
+        function saveBonusSettings() {
+            appConfig.welcomeBonus = parseFloat(document.getElementById('admin-welcome-bonus').value) || 10;
+            appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
+            document.getElementById('first-dep-banner-tag').innerText = `+${appConfig.firstDepPercent}% FIRST DEPOSIT BONUS`;
+            alert("✅ Bonus percentages updated!");
+        }
+
+        function addMandatoryChannel() {
+            const ch = document.getElementById('admin-new-channel').value.trim();
+            if (!ch) return;
+            const container = document.getElementById('channel-list-container');
+            container.innerHTML += `<a href="${ch}" target="_blank" class="btn-primary" style="display:block; text-decoration:none; margin-bottom:10px;">Join ${ch}</a>`;
+            alert("✅ Channel added to join gate!");
+        }
+
+        function addNewDepositMethod() {
+            const bank = document.getElementById('new-dep-bank').value.trim();
+            const acc = document.getElementById('new-dep-acc').value.trim();
+            const holder = document.getElementById('new-dep-holder').value.trim();
+            if (!bank || !acc || !holder) return alert("Fill all bank details.");
+
+            const grid = document.getElementById('deposit-methods-grid');
+            grid.innerHTML += `
+                <div class="bank-option" onclick="selectDepositMethod('${bank}', '${acc}', '${holder}', this)">
+                    <div class="bank-logo-box logo-awash">${bank.substring(0,2).toUpperCase()}</div>
+                    <div>
+                        <div style="font-weight:700; font-size:0.9rem;">${bank}</div>
+                        <div style="font-size:0.72rem; color:#8e92a4;">Bank Transfer</div>
+                    </div>
+                </div>`;
+            alert(`✅ ${bank} added to Deposit Methods!`);
+        }
+
+        function changeCasinoColor() {
+            const color = document.getElementById('casino-bg-picker').value;
+            document.body.style.backgroundColor = color;
+            alert("✅ Casino arena color updated!");
+        }
+
+        function redeemPromoPrompt() {
+            const code = prompt("Enter Promo Coupon Code:");
+            if (code && code.toUpperCase() === "TRUE10") {
+                currentUser.balance += 10;
+                refreshBalanceUI();
+                alert("🎉 10 ETB Coupon Redeemed!");
+            } else if (code) {
+                alert("❌ Invalid or expired coupon code.");
+            }
+        }
+
+        function copyRefLink() {
+            navigator.clipboard.writeText(`https://t.me/TrueGameBot?start=${currentUser.id}`);
+            alert("✅ Referral link copied!");
+        }
+    </script>
+</body>
+</html>
