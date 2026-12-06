@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Cassa Bet</title>
+    <title>True Games</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -52,7 +52,7 @@
         }
 
         .spinning-logo {
-            font-size: 2.2rem;
+            font-size: 2.1rem;
             font-weight: 900;
             letter-spacing: 2px;
             text-transform: uppercase;
@@ -196,6 +196,22 @@
             font-weight: 800;
             font-size: 0.82rem;
             cursor: pointer;
+        }
+
+        /* 20-Minute No-Transaction Red Warning Banner on Home */
+        #no-tx-warning-banner {
+            display: none;
+            margin: 10px 14px 0;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255, 23, 68, 0.16);
+            border: 1px solid #ff1744;
+            color: #ff5252;
+            font-size: 0.82rem;
+            font-weight: 800;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
 
         /* Admin Floating Button */
@@ -387,7 +403,7 @@
             border-color: transparent;
         }
 
-        /* Games Grid (3 Columns) */
+        /* Games Grid (3 Columns, Full-Square Custom Logo Support) */
         .games-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -420,14 +436,17 @@
             transform: translate(-50%, -50%);
             font-size: 2.2rem;
             z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .game-card-icon img {
-            width: 56px;
-            height: 56px;
-            border-radius: 12px;
+        .game-card-icon img.full-square-logo {
+            width: 88px;
+            height: 88px;
+            border-radius: 14px;
             object-fit: cover;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.65);
         }
 
         .game-card-title {
@@ -439,7 +458,7 @@
             text-shadow: 0 2px 4px rgba(0,0,0,0.9);
         }
 
-        /* Preset Amount Chips (Matches Deposit & Withdraw Screenshots) */
+        /* Preset Amount Chips */
         .preset-row {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -502,6 +521,13 @@
             font-size: 0.75rem;
             color: #fff;
             flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .bank-logo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
         .logo-telebirr { background: linear-gradient(135deg, #00a859, #0072bc); }
@@ -587,6 +613,51 @@
             background: rgba(0, 230, 118, 0.15);
             border: 1px solid var(--success);
             color: var(--success);
+        }
+
+        /* Pending / Transaction Modal */
+        #tx-status-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 6, 0.88);
+            z-index: 950;
+            padding: 20px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tx-modal-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 20px;
+            width: 100%;
+            max-width: 390px;
+        }
+
+        .pending-badge {
+            display: inline-block;
+            background: rgba(245, 200, 76, 0.18);
+            color: #f5c84c;
+            border: 1px solid rgba(245, 200, 76, 0.45);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .timer-countdown-box {
+            background: #1a0c10;
+            border: 1px solid #ff1744;
+            color: #ff5252;
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-weight: 900;
+            font-size: 0.9rem;
+            text-align: center;
+            margin: 10px 0;
         }
 
         /* Promotions & Invite Cards */
@@ -722,6 +793,15 @@
             display: block;
         }
 
+        .req-item-card {
+            background: var(--surface-1);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 11px;
+            margin-bottom: 9px;
+            font-size: 0.8rem;
+        }
+
         /* Bottom Navigation (5 Tabs: Casino, Promotions, Deposit, Invite, Profile) */
         .bottom-nav {
             position: fixed;
@@ -774,9 +854,9 @@
     <div id="splash-screen">
         <div class="spinning-logo" id="splash-logo-box">
             <img id="splash-custom-img" src="" alt="" style="display:none;">
-            <span id="splash-brand-text">CASSA BET</span>
+            <span id="splash-brand-text">TRUE GAMES</span>
         </div>
-        <p style="color:var(--text-muted); margin-top:16px; font-size:0.85rem;">Loading Cassa Bet Casino Arena...</p>
+        <p style="color:var(--text-muted); margin-top:16px; font-size:0.85rem;">Loading True Games Casino Arena...</p>
     </div>
 
     <!-- Official Channel Force-Join Verification Gate -->
@@ -785,7 +865,7 @@
             <i class="fa-brands fa-telegram" style="font-size: 3.4rem; color: #29b6f6; margin-bottom: 12px;"></i>
             <h2 style="margin-bottom: 8px;">Join Official Channel</h2>
             <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 16px;">
-                ወደ Cassa Bet ለመግባት በመጀመሪያ ኦፊሴላዊ ቻናላችንን መቀላቀል (Join) አለብዎት። ቻናሉን ከለቀቁ (Unjoin) አፑ ይዘጋል።
+                ወደ True Games ለመግባት በመጀመሪያ ኦፊሴላዊ ቻናላችንን መቀላቀል (Join) አለብዎት። ቻናሉን ከለቀቁ (Unjoin) አፑ ይዘጋል።
             </p>
             <div id="channel-list-container" style="margin-bottom: 14px;">
                 <a href="https://t.me/true_games_official" target="_blank" class="btn-primary" style="display:block; text-decoration:none; margin-bottom:10px;">
@@ -803,9 +883,9 @@
     <div class="apk-strip">
         <div style="display:flex; align-items:center; gap:8px;">
             <span style="background:rgba(23,212,102,0.18); color:var(--primary); padding:2px 6px; border-radius:6px; font-weight:800;">APK</span>
-            <span style="color:#d4e3da; font-weight:600;">የCassa መተግበሪያ ያውርዱ</span>
+            <span style="color:#d4e3da; font-weight:600;">የTrue Games መተግበሪያ ያውርዱ</span>
         </div>
-        <button class="apk-badge-btn" onclick="tg.showAlert('Cassa Bet APK download started!')">
+        <button class="apk-badge-btn" onclick="tg.showAlert('True Games APK download started!')">
             <i class="fa-solid fa-download"></i> አውርድ
         </button>
     </div>
@@ -813,8 +893,8 @@
     <!-- Top Header -->
     <div class="top-bar">
         <div class="brand-logo" onclick="switchPage('home')">
-            <span class="brand-badge" id="app-logo-badge">CB</span>
-            <span id="app-title-text">Cassa Bet</span>
+            <span class="brand-badge" id="app-logo-badge">TG</span>
+            <span id="app-title-text">True Games</span>
         </div>
         <div style="display:flex; align-items:center; gap:7px;">
             <div class="wallet-pill">
@@ -823,6 +903,15 @@
             </div>
             <button class="btn-deposit-top" onclick="switchPage('deposit')">+ Deposit</button>
         </div>
+    </div>
+
+    <!-- Red Warning Banner when No Transaction is Entered & 30m Timer is Active -->
+    <div id="no-tx-warning-banner">
+        <div>
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="home-no-tx-text">20 Min left to enter Transaction!</span>
+        </div>
+        <button onclick="openPendingModal()" style="background:#ff1744; color:#fff; border:none; padding:5px 9px; border-radius:8px; font-size:0.72rem; font-weight:800; cursor:pointer;">Open</button>
     </div>
 
     <!-- Admin Panel Button (Visible ONLY to 8319043148 & 8797798511) -->
@@ -841,7 +930,7 @@
     <div id="page-home" class="page-section active">
         <div class="hero-banner">
             <span class="hero-tag" id="first-dep-banner-tag">FAST KENO • +25% FIRST DEPOSIT</span>
-            <h2 style="font-size:1.25rem; margin-bottom:3px;">CASSA BET ARENA</h2>
+            <h2 style="font-size:1.25rem; margin-bottom:3px;">TRUE GAMES ARENA</h2>
             <p style="font-size:0.8rem; color:#c8ebd6;">10 ETB Welcome Bonus credited automatically!</p>
         </div>
 
@@ -867,7 +956,7 @@
             </div>
         </div>
 
-        <!-- Leaderboard & Countdown Strip -->
+        <!-- Leaderboard & Timer Strip -->
         <div class="promo-strip-grid">
             <div class="leaderboard-box" onclick="switchPage('promotions')">
                 <div style="font-size:0.78rem; font-weight:800;">Br 120,000</div>
@@ -968,21 +1057,20 @@
         </div>
 
         <div id="promo-content-list">
-            <!-- Shamo Daily Reward Card -->
             <div class="deposit-box" style="margin-bottom:12px; border-color:#1f5c37;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                     <span class="hero-tag">SHAMO BONUS</span>
                     <span style="font-size:0.75rem; color:var(--primary); font-weight:800;">Daily Claim</span>
                 </div>
                 <h3 style="font-size:1rem; margin-bottom:4px;">Shamo Reward Drop</h3>
-                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Claim your daily Shamo bonus directly to your Cassa Bet wallet.</p>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Claim your daily Shamo bonus directly to your True Games wallet.</p>
                 <button class="btn-primary" onclick="claimShamoBonus()">Claim Shamo (+15 ETB)</button>
             </div>
 
             <div class="deposit-box" style="margin-bottom:12px;">
                 <span class="hero-tag">+25% BONUS</span>
                 <h3 style="font-size:1rem; margin-bottom:4px;">First Deposit Boost</h3>
-                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Recharge your Cassa Bet wallet and receive a 25% bonus on your first deposit.</p>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Recharge your True Games wallet and receive a 25% bonus on your first deposit.</p>
                 <button class="btn-primary" onclick="switchPage('deposit')">Deposit Now</button>
             </div>
 
@@ -1015,7 +1103,7 @@
         </div>
     </div>
 
-    <!-- ================= DEPOSIT MONEY PAGE (Matches Deposit Screenshot + 8-Rule SMS Verification) ================= -->
+    <!-- ================= DEPOSIT MONEY PAGE (30-Min Timer + 8-Rule SMS Verification) ================= -->
     <div id="page-deposit" class="page-section">
         <h2 style="margin-bottom:3px;"><i class="fa-solid fa-wallet" style="color:var(--primary);"></i> Deposit Money</h2>
         <p style="color:var(--text-muted); font-size:0.82rem; margin-bottom:12px;">Amount (ETB) * <span style="color:#9db2a5;">(50 - 10000 ብር)</span></p>
@@ -1034,35 +1122,35 @@
 
             <label style="font-size:0.84rem; font-weight:700; color:#e2ede6;">Select Payment Method</label>
             <div class="bank-grid" id="deposit-methods-grid">
-                <div class="bank-option" onclick="selectDepositMethod('CBE', '1000406976843', 'Amanuel Derso', this)">
+                <div class="bank-option" data-bank-key="cbe" onclick="selectDepositMethod('CBE', '1000406976843', 'Amanuel Derso', this)">
                     <div class="bank-logo-box logo-cbe">CBE</div>
                     <div>
                         <div style="font-weight:700; font-size:0.85rem;">Commercial Bank of Ethiopia</div>
                         <div style="font-size:0.68rem; color:var(--text-muted);">CBE Bank</div>
                     </div>
                 </div>
-                <div class="bank-option selected" onclick="selectDepositMethod('Telebirr', '0905295422', 'Amanuel', this)">
+                <div class="bank-option selected" data-bank-key="telebirr" onclick="selectDepositMethod('Telebirr', '0905295422', 'Amanuel', this)">
                     <div class="bank-logo-box logo-telebirr">TB</div>
                     <div>
                         <div style="font-weight:700; font-size:0.88rem;">Telebirr</div>
                         <div style="font-size:0.68rem; color:var(--text-muted);">Instant Auto</div>
                     </div>
                 </div>
-                <div class="bank-option" onclick="selectDepositMethod('CBE Birr', '1000406976843', 'Amanuel Derso', this)">
+                <div class="bank-option" data-bank-key="cbe birr" onclick="selectDepositMethod('CBE Birr', '1000406976843', 'Amanuel Derso', this)">
                     <div class="bank-logo-box logo-cbe">BB</div>
                     <div>
                         <div style="font-weight:700; font-size:0.88rem;">CBE Birr</div>
                         <div style="font-size:0.68rem; color:var(--text-muted);">Mobile Wallet</div>
                     </div>
                 </div>
-                <div class="bank-option" onclick="selectDepositMethod('M-PESA', '0905295422', 'Amanuel', this)">
+                <div class="bank-option" data-bank-key="m-pesa" onclick="selectDepositMethod('M-PESA', '0905295422', 'Amanuel', this)">
                     <div class="bank-logo-box logo-awash">MP</div>
                     <div>
                         <div style="font-weight:700; font-size:0.88rem;">M-PESA</div>
                         <div style="font-size:0.68rem; color:var(--text-muted);">Instant Transfer</div>
                     </div>
                 </div>
-                <div class="bank-option" style="grid-column: span 2;" onclick="selectDepositMethod('Bank of Abyssinia', '1000406976843', 'Amanuel Derso', this)">
+                <div class="bank-option" data-bank-key="bank of abyssinia" style="grid-column: span 2;" onclick="selectDepositMethod('Bank of Abyssinia', '1000406976843', 'Amanuel Derso', this)">
                     <div class="bank-logo-box logo-abay">BOA</div>
                     <div>
                         <div style="font-weight:700; font-size:0.88rem;">Bank of Abyssinia</div>
@@ -1076,9 +1164,13 @@
 
         <div id="deposit-step-2" style="display:none;">
             <div class="deposit-box">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                     <span style="font-size:1.35rem; font-weight:900;" id="dep-summary-amount">100 ETB</span>
-                    <span style="background:rgba(245,200,76,0.18); color:#f5c84c; padding:4px 10px; border-radius:20px; font-size:0.72rem; font-weight:800;">● Awaiting Payment</span>
+                    <span style="background:rgba(245,200,76,0.18); color:#f5c84c; padding:4px 10px; border-radius:20px; font-size:0.72rem; font-weight:800;">● Pending</span>
+                </div>
+
+                <div class="timer-countdown-box" id="dep-30min-timer">
+                    ⏱ Transaction Timer: 30:00 remaining
                 </div>
 
                 <p style="font-size:0.84rem; font-weight:700; margin-bottom:6px;">
@@ -1105,7 +1197,7 @@
                     <textarea id="sms-paste-input" class="form-input" rows="4" placeholder="Paste full confirmation SMS here..."></textarea>
                     
                     <div style="display:flex; gap:10px;">
-                        <button class="btn-secondary" style="flex:1;" onclick="resetDepositSteps()">Cancel</button>
+                        <button class="btn-secondary" style="flex:1;" onclick="cancelDepositSession()">Cancel</button>
                         <button class="btn-primary" style="flex:2;" onclick="verifyTransactionSMS()">
                             <i class="fa-solid fa-shield-check"></i> Verify
                         </button>
@@ -1117,7 +1209,7 @@
         </div>
     </div>
 
-    <!-- ================= INVITE & WITHDRAW PAGE (Matches Withdraw Screenshot) ================= -->
+    <!-- ================= INVITE & WITHDRAW PAGE (All-Select + Account/Name + Pending Modal) ================= -->
     <div id="page-invite" class="page-section">
         <div class="deposit-box" style="background:linear-gradient(135deg, #0d2e1b 0%, var(--card-bg) 100%); margin-bottom:12px;">
             <h2 style="font-size:1.25rem; margin-bottom:6px;">Invite friends. Earn Br 100.</h2>
@@ -1129,8 +1221,8 @@
         </div>
 
         <div class="partner-banner">
-            <div style="font-size:0.68rem; font-weight:900; letter-spacing:0.8px; opacity:0.85;">CASSA PARTNERS</div>
-            <h3 style="font-size:1.15rem; font-weight:900; margin:4px 0;">Become a Cassa Partner</h3>
+            <div style="font-size:0.68rem; font-weight:900; letter-spacing:0.8px; opacity:0.85;">TRUE PARTNERS</div>
+            <h3 style="font-size:1.15rem; font-weight:900; margin:4px 0;">Become a True Partner</h3>
             <p style="font-size:0.78rem; margin-bottom:10px; font-weight:600;">Unlock affiliate commissions, grow your network, and earn when your players wager.</p>
             <button onclick="openSupport()" style="background:#141715; color:#fff; border:none; padding:9px 14px; border-radius:10px; font-weight:800; font-size:0.8rem; cursor:pointer;">
                 Become a partner <i class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -1159,9 +1251,12 @@
             </div>
         </div>
 
-        <!-- Withdraw Section (Matches Withdraw Screenshot) -->
+        <!-- Withdraw Section -->
         <div class="deposit-box">
-            <h3 style="margin-bottom:8px;"><i class="fa-solid fa-money-bill-transfer" style="color:var(--primary);"></i> Withdraw</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3><i class="fa-solid fa-money-bill-transfer" style="color:var(--primary);"></i> Withdraw</h3>
+                <button class="btn-secondary" style="padding:5px 10px; font-size:0.72rem;" onclick="selectAllWithdrawBanks()">All Select</button>
+            </div>
 
             <div style="display:inline-flex; align-items:center; gap:6px; background:#0d2618; border:1px solid #1b5233; color:var(--primary); padding:6px 12px; border-radius:20px; font-size:0.8rem; font-weight:800; margin-bottom:10px;">
                 <i class="fa-solid fa-wallet"></i> Available: <span id="withdraw-avail-bal">ETB 10.00</span>
@@ -1178,35 +1273,35 @@
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <label style="font-size:0.82rem; font-weight:700; color:#e2ede6;">Withdraw to mobile wallet</label>
+                <label style="font-size:0.82rem; font-weight:700; color:#e2ede6;">Withdraw to mobile wallet / bank</label>
                 <span style="color:#f5c84c; font-size:0.78rem; font-weight:800; cursor:pointer;" onclick="document.getElementById('wd-account-num').focus()">+ Add another</span>
             </div>
 
-            <div class="bank-grid">
-                <div class="bank-option selected" onclick="selectWithdrawBank('Telebirr', this)">
+            <div class="bank-grid" id="withdraw-banks-grid">
+                <div class="bank-option selected" data-bank-key="telebirr" onclick="selectWithdrawBank('Telebirr', this)">
                     <div class="bank-logo-box logo-telebirr">TB</div>
                     <div style="font-weight:700; font-size:0.85rem;">Telebirr</div>
                 </div>
-                <div class="bank-option" onclick="selectWithdrawBank('CBE', this)">
+                <div class="bank-option" data-bank-key="cbe" onclick="selectWithdrawBank('CBE', this)">
                     <div class="bank-logo-box logo-cbe">CBE</div>
                     <div style="font-weight:700; font-size:0.85rem;">CBE</div>
                 </div>
-                <div class="bank-option" onclick="selectWithdrawBank('Awash', this)">
+                <div class="bank-option" data-bank-key="awash" onclick="selectWithdrawBank('Awash', this)">
                     <div class="bank-logo-box logo-awash">AW</div>
                     <div style="font-weight:700; font-size:0.85rem;">Awash</div>
                 </div>
-                <div class="bank-option" onclick="selectWithdrawBank('Tsedey', this)">
+                <div class="bank-option" data-bank-key="tsedey" onclick="selectWithdrawBank('Tsedey', this)">
                     <div class="bank-logo-box logo-tsedey">TS</div>
                     <div style="font-weight:700; font-size:0.85rem;">Tsedey</div>
                 </div>
-                <div class="bank-option" style="grid-column: span 2;" onclick="selectWithdrawBank('Abay', this)">
+                <div class="bank-option" data-bank-key="abay" style="grid-column: span 2;" onclick="selectWithdrawBank('Abay', this)">
                     <div class="bank-logo-box logo-abay">AB</div>
                     <div style="font-weight:700; font-size:0.85rem;">Abay</div>
                 </div>
             </div>
 
-            <input type="text" id="wd-account-num" class="form-input" placeholder="Wallet / Account number (e.g. 0974107425)">
-            <input type="text" id="wd-account-name" class="form-input" placeholder="Enter account holder name">
+            <input type="text" id="wd-account-num" class="form-input" placeholder="Enter account / wallet number (e.g. 0974107425 or 1000...)">
+            <input type="text" id="wd-account-name" class="form-input" placeholder="Enter account holder full name">
 
             <p style="font-size:0.74rem; color:var(--text-muted); line-height:1.45; margin-bottom:12px;">
                 Under 1000 ETB, withdrawals are sent to Telebirr. 1000 ETB or more uses your linked bank account. Funds are usually sent within a few minutes.
@@ -1255,14 +1350,16 @@
 
         <div class="deposit-box">
             <h4 style="margin-bottom:10px; font-size:0.85rem; color:var(--text-muted);">RECENT TRANSACTIONS</h4>
-            <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--border-subtle); margin-bottom:10px;">
-                <div>
-                    <div style="font-weight:800; font-size:0.86rem;">Welcome Bonus</div>
-                    <div style="font-size:0.72rem; color:var(--text-muted);">Provider: Cassa Bet</div>
-                </div>
-                <div style="text-align:right;">
-                    <div style="color:var(--primary); font-weight:800; font-size:0.88rem;">+ETB 10.00</div>
-                    <div style="font-size:0.68rem; color:var(--primary);">COMPLETED</div>
+            <div id="recent-tx-list">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--border-subtle); margin-bottom:10px;">
+                    <div>
+                        <div style="font-weight:800; font-size:0.86rem;">Welcome Bonus</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted);">Provider: True Games</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="color:var(--primary); font-weight:800; font-size:0.88rem;">+ETB 10.00</div>
+                        <div style="font-size:0.68rem; color:var(--primary);">COMPLETED</div>
+                    </div>
                 </div>
             </div>
             <button class="btn-secondary" style="width:100%;" onclick="openSupport()"><i class="fa-solid fa-headset"></i> Support & Help</button>
@@ -1271,15 +1368,15 @@
 
     <!-- ================= ADMIN PANEL (OWNERS ONLY: 8319043148 & 8797798511) ================= -->
     <div id="page-admin" class="page-section">
-        <h2 style="margin-bottom:12px; color:#ff6b84;"><i class="fa-solid fa-crown"></i> Cassa Bet Admin Control</h2>
+        <h2 style="margin-bottom:12px; color:#ff6b84;"><i class="fa-solid fa-crown"></i> True Games Admin Control</h2>
 
         <div class="admin-grid">
             <button class="admin-tab-btn active" onclick="openAdminTab('broadcast', this)"><i class="fa-solid fa-bullhorn"></i> Broadcast</button>
-            <button class="admin-tab-btn" onclick="openAdminTab('statics', this)"><i class="fa-solid fa-users"></i> Statics & Users</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('statics', this)"><i class="fa-solid fa-users"></i> Statics & Withdrawals</button>
             <button class="admin-tab-btn" onclick="openAdminTab('gamecontrol', this)"><i class="fa-solid fa-gamepad"></i> Game Control & Logo</button>
             <button class="admin-tab-btn" onclick="openAdminTab('crashcontrol', this)"><i class="fa-solid fa-plane-up"></i> Crash / Aviator Control</button>
             <button class="admin-tab-btn" onclick="openAdminTab('bonus', this)"><i class="fa-solid fa-gift"></i> Bonus & Channels</button>
-            <button class="admin-tab-btn" onclick="openAdminTab('theme', this)"><i class="fa-solid fa-palette"></i> Deposit & Theme</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('theme', this)"><i class="fa-solid fa-palette"></i> Bank Logos & Theme</button>
         </div>
 
         <!-- 1. Broadcast Subpanel -->
@@ -1296,23 +1393,33 @@
             <button class="btn-primary" onclick="sendAdminBroadcast()"><i class="fa-solid fa-paper-plane"></i> Send Broadcast</button>
         </div>
 
-        <!-- 2. Statics & User Balance Control Subpanel -->
+        <!-- 2. Real Statics, User Balance Control & Live Withdraw Requests -->
         <div id="admin-tab-statics" class="admin-subpanel">
-            <h4 style="margin-bottom:8px;">Customer Statics & Balance Control</h4>
+            <h4 style="margin-bottom:8px;">Real Statics & User Balance Control</h4>
             <div class="copy-box" style="border-style:solid;">
-                <span>Total Registered Users:</span>
-                <strong id="stat-total-users" style="color:var(--primary);">1,428</strong>
+                <span>Real Active Sessions / Users:</span>
+                <strong id="stat-total-users" style="color:var(--primary);">1</strong>
             </div>
+            <div class="copy-box" style="border-style:solid;">
+                <span>Pending Withdraw Requests:</span>
+                <strong id="stat-pending-wd-count" style="color:#f5c84c;">0</strong>
+            </div>
+
             <label style="font-size:0.8rem; color:var(--text-muted);">Select / Search User ID:</label>
             <input type="text" id="stat-target-uid" class="form-input" placeholder="Enter User Telegram ID">
             <input type="number" id="stat-amount" class="form-input" placeholder="Amount (ETB)">
-            <div style="display:flex; gap:10px;">
+            <div style="display:flex; gap:10px; margin-bottom:14px;">
                 <button class="btn-primary" onclick="adminAdjustBalance('add')">+ Add Balance</button>
                 <button class="btn-primary" style="background:#ff3b5c; color:#fff;" onclick="adminAdjustBalance('sub')">- Deduct Balance</button>
             </div>
+
+            <h4 style="margin-bottom:8px;">Withdrawal Requests Queue</h4>
+            <div id="admin-withdraw-requests-list">
+                <p style="font-size:0.78rem; color:var(--text-muted);">No withdrawal requests yet.</p>
+            </div>
         </div>
 
-        <!-- 3. Game Control, Injector & Per-Game / Global Gallery Logo Changer -->
+        <!-- 3. Game Control, Injector & Full-Square Gallery Logo Changer -->
         <div id="admin-tab-gamecontrol" class="admin-subpanel">
             <h4 style="margin-bottom:10px;">Game Control & Injector Code</h4>
             <select id="gc-select-game" class="form-input">
@@ -1329,9 +1436,9 @@
             <textarea id="gc-injector-code" class="form-input" rows="3" placeholder="Paste injector code e.g. { rtp: 96, maxCrash: 15.5 }"></textarea>
             <button class="btn-primary" style="margin-bottom:16px;" onclick="applyGameInjector()">Apply Injector Code</button>
 
-            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-images" style="color:var(--primary);"></i> Logo Changer (Selected Game or All Places)</h4>
-            <input type="text" id="gc-new-name" class="form-input" placeholder="App Name (e.g. Cassa Bet)">
-            <input type="text" id="gc-new-logo" class="form-input" placeholder="Fallback Badge Text if no image (e.g. CB)">
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-images" style="color:var(--primary);"></i> Logo Changer (Full-Square Cover)</h4>
+            <input type="text" id="gc-new-name" class="form-input" placeholder="App Name (e.g. True Games)">
+            <input type="text" id="gc-new-logo" class="form-input" placeholder="Fallback Badge Text if no image (e.g. TG)">
 
             <label style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:4px;">Logo Target Scope:</label>
             <select id="gc-logo-scope" class="form-input">
@@ -1345,8 +1452,8 @@
             <input type="file" id="admin-gallery-logo-file" accept="image/*" class="form-input" onchange="previewGalleryLogo(this)">
 
             <div id="gallery-logo-preview-wrap" style="display:none; align-items:center; gap:10px; margin-bottom:12px; background:var(--surface-1); padding:10px; border-radius:12px;">
-                <img id="gallery-logo-preview-img" src="" style="width:44px; height:44px; border-radius:10px; object-fit:cover; border:1px solid var(--primary);">
-                <span style="font-size:0.78rem; color:var(--primary); font-weight:700;">Gallery logo ready</span>
+                <img id="gallery-logo-preview-img" src="" style="width:48px; height:48px; border-radius:10px; object-fit:cover; border:1px solid var(--primary);">
+                <span style="font-size:0.78rem; color:var(--primary); font-weight:700;">Gallery logo ready (Full cover)</span>
             </div>
 
             <button class="btn-primary" onclick="updateBrandIdentity()">Apply Name & Gallery Logo</button>
@@ -1378,8 +1485,22 @@
             <button class="btn-secondary" style="width:100%;" onclick="addMandatoryChannel()">+ Add Channel</button>
         </div>
 
-        <!-- 6. Deposit Methods & Casino Arena Color Subpanel -->
+        <!-- 6. Bank Logos, Deposit Methods & Casino Arena Color Subpanel -->
         <div id="admin-tab-theme" class="admin-subpanel">
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-building-columns" style="color:var(--primary);"></i> Bank / Method Logo Changer</h4>
+            <select id="admin-bank-logo-target" class="form-input">
+                <option value="telebirr">Telebirr</option>
+                <option value="cbe">Commercial Bank of Ethiopia (CBE)</option>
+                <option value="cbe birr">CBE Birr</option>
+                <option value="m-pesa">M-PESA</option>
+                <option value="bank of abyssinia">Bank of Abyssinia</option>
+                <option value="awash">Awash Bank</option>
+                <option value="tsedey">Tsedey Bank</option>
+                <option value="abay">Abay Bank</option>
+            </select>
+            <input type="file" id="admin-bank-logo-file" accept="image/*" class="form-input" onchange="previewBankLogo(this)">
+            <button class="btn-primary" style="margin-bottom:16px;" onclick="applyBankLogoFromGallery()">Apply Bank Logo Everywhere</button>
+
             <h4 style="margin-bottom:8px;">Add Deposit Method</h4>
             <input type="text" id="new-dep-bank" class="form-input" placeholder="Bank Name (e.g. Awash)">
             <input type="text" id="new-dep-acc" class="form-input" placeholder="Account Number">
@@ -1389,6 +1510,22 @@
             <h4 style="margin-bottom:8px;">Casino Arena Color</h4>
             <input type="color" id="casino-bg-picker" value="#060907" style="width:100%; height:45px; border:none; border-radius:10px; margin-bottom:10px;">
             <button class="btn-secondary" style="width:100%;" onclick="changeCasinoColor()">Apply Arena Color</button>
+        </div>
+    </div>
+
+    <!-- ================= PENDING / EXIT / WITHDRAW STATUS MODAL ================= -->
+    <div id="tx-status-modal">
+        <div class="tx-modal-card">
+            <span class="pending-badge" id="tx-modal-badge">● PENDING</span>
+            <h3 id="tx-modal-title" style="margin-bottom:6px; font-size:1.05rem;">Transaction Status</h3>
+            <p id="tx-modal-desc" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;"></p>
+
+            <div id="tx-modal-timer" class="timer-countdown-box" style="display:none;"></div>
+
+            <div style="display:flex; gap:10px; margin-top:12px;">
+                <button id="tx-modal-cancel-btn" class="btn-secondary" style="flex:1; border-color:#ff3b5c; color:#ff6b84;" onclick="handleModalCancelAction()">Cancel</button>
+                <button id="tx-modal-confirm-btn" class="btn-primary" style="flex:1;" onclick="handleModalConfirmAction()">Continue</button>
+            </div>
         </div>
     </div>
 
@@ -1453,10 +1590,10 @@
         let currentUser = {
             id: tg.initDataUnsafe?.user?.id || 8319043148,
             name: tg.initDataUnsafe?.user?.first_name || "Player",
-            balance: parseFloat(localStorage.getItem('cb_balance')) || 10.00,
-            firstDepositDone: localStorage.getItem('cb_first_dep') === 'true',
-            usedTxIds: JSON.parse(localStorage.getItem('cb_used_tx') || '[]'),
-            shamoClaimed: localStorage.getItem('cb_shamo_claimed') === 'true'
+            balance: parseFloat(localStorage.getItem('tg_balance')) || 10.00,
+            firstDepositDone: localStorage.getItem('tg_first_dep') === 'true',
+            usedTxIds: JSON.parse(localStorage.getItem('tg_used_tx') || '[]'),
+            shamoClaimed: localStorage.getItem('tg_shamo_claimed') === 'true'
         };
 
         // App Config State
@@ -1464,23 +1601,53 @@
             welcomeBonus: 10,
             firstDepPercent: 25,
             forcedCrash: null,
-            customLogoUrl: localStorage.getItem('cb_custom_logo') || '',
-            gameLogos: JSON.parse(localStorage.getItem('cb_game_logos') || '{}')
+            customLogoUrl: localStorage.getItem('tg_custom_logo') || '',
+            gameLogos: JSON.parse(localStorage.getItem('tg_game_logos') || '{}'),
+            bankLogos: JSON.parse(localStorage.getItem('tg_bank_logos') || '{}'),
+            withdrawRequests: JSON.parse(localStorage.getItem('tg_wd_requests') || '[]')
         };
 
-        let pendingGalleryLogoDataUrl = appConfig.customLogoUrl;
-        let selectedDep = { method: 'Telebirr', account: '0905295422', name: 'Amanuel', amount: 100 };
-        let selectedWdBank = 'Telebirr';
+        // 30-Minute Deposit Transaction Timer State (1800 seconds)
+        const THIRTY_MIN_SECONDS = 30 * 60;
+        let depositTimerSec = parseInt(localStorage.getItem('tg_dep_timer_sec') || '0', 10);
+        let depositTimerActive = localStorage.getItem('tg_dep_timer_active') === 'true';
+        let depositTimerInterval = null;
 
-        // Apply logo to a specific game card
+        let pendingGalleryLogoDataUrl = appConfig.customLogoUrl;
+        let pendingBankLogoDataUrl = '';
+        let selectedDep = { method: 'Telebirr', account: '0905295422', name: 'Amanuel', amount: 100 };
+        let selectedWdBanks = ['Telebirr'];
+        let modalMode = null; // 'exit_deposit' | 'pending_withdraw' | 'expired_deposit'
+
+        // Format seconds as MM:SS
+        function formatMMSS(sec) {
+            const safe = Math.max(0, sec);
+            const m = Math.floor(safe / 60);
+            const s = safe % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // Apply full-square logo to a specific game card
         function applyLogoToSingleGame(gameKey, logoUrl) {
             const key = gameKey.toLowerCase();
             const card = document.querySelector(`.game-card[data-game-key="${key}"]`);
             if (!card || !logoUrl) return;
             const iconBox = card.querySelector('.game-card-icon');
             if (iconBox) {
-                iconBox.innerHTML = `<img src="${logoUrl}" alt="${gameKey}">`;
+                iconBox.innerHTML = `<img class="full-square-logo" src="${logoUrl}" alt="${gameKey}">`;
             }
+        }
+
+        // Apply custom bank logo across deposit & withdraw cards
+        function applyBankLogoEverywhere(bankKey, logoUrl) {
+            const key = bankKey.toLowerCase();
+            if (!logoUrl) return;
+            appConfig.bankLogos[key] = logoUrl;
+            localStorage.setItem('tg_bank_logos', JSON.stringify(appConfig.bankLogos));
+
+            document.querySelectorAll(`.bank-option[data-bank-key="${key}"] .bank-logo-box`).forEach(box => {
+                box.innerHTML = `<img src="${logoUrl}" alt="${bankKey}">`;
+            });
         }
 
         // Apply custom logo across all places or saved per-game logos
@@ -1501,19 +1668,95 @@
                             applyLogoToSingleGame(gk, logoUrl);
                         }
                     });
-                    localStorage.setItem('cb_game_logos', JSON.stringify(appConfig.gameLogos));
+                    localStorage.setItem('tg_game_logos', JSON.stringify(appConfig.gameLogos));
                 }
             } else if (badgeText) {
                 headerBadge.innerText = badgeText;
                 splashImg.style.display = 'none';
             }
 
-            // Always apply any per-game logos that were set
             Object.keys(appConfig.gameLogos).forEach(gk => {
                 if (appConfig.gameLogos[gk]) {
                     applyLogoToSingleGame(gk, appConfig.gameLogos[gk]);
                 }
             });
+
+            Object.keys(appConfig.bankLogos).forEach(bk => {
+                if (appConfig.bankLogos[bk]) {
+                    applyBankLogoEverywhere(bk, appConfig.bankLogos[bk]);
+                }
+            });
+        }
+
+        // Start / Tick 30-Minute Deposit Timer
+        function startDepositTimer(resetTo30Min = false) {
+            if (resetTo30Min) {
+                depositTimerSec = THIRTY_MIN_SECONDS;
+            } else if (depositTimerSec <= 0) {
+                depositTimerSec = THIRTY_MIN_SECONDS;
+            }
+            depositTimerActive = true;
+            localStorage.setItem('tg_dep_timer_active', 'true');
+            localStorage.setItem('tg_dep_timer_sec', String(depositTimerSec));
+
+            if (depositTimerInterval) clearInterval(depositTimerInterval);
+            updateDepositTimerUI();
+
+            depositTimerInterval = setInterval(() => {
+                if (!depositTimerActive) return;
+                depositTimerSec--;
+                localStorage.setItem('tg_dep_timer_sec', String(depositTimerSec));
+                updateDepositTimerUI();
+
+                if (depositTimerSec <= 0) {
+                    clearInterval(depositTimerInterval);
+                    depositTimerActive = false;
+                    localStorage.setItem('tg_dep_timer_active', 'false');
+                    // Failed & restart fresh
+                    resetDepositToStart();
+                    openStatusModal(
+                        'expired_deposit',
+                        'FAILED',
+                        'Transaction Time Expired (30:00)',
+                        '30 minutes passed without transaction verification. Marked as Failed — please start a fresh deposit.',
+                        null
+                    );
+                }
+            }, 1000);
+        }
+
+        function stopDepositTimer() {
+            depositTimerActive = false;
+            localStorage.setItem('tg_dep_timer_active', 'false');
+            localStorage.setItem('tg_dep_timer_sec', '0');
+            if (depositTimerInterval) clearInterval(depositTimerInterval);
+            document.getElementById('no-tx-warning-banner').style.display = 'none';
+        }
+
+        function updateDepositTimerUI() {
+            const formatted = formatMMSS(depositTimerSec);
+            const timerEl = document.getElementById('dep-30min-timer');
+            if (timerEl) {
+                timerEl.innerText = `⏱ Transaction Timer: ${formatted} remaining`;
+            }
+
+            // Show red warning on Home if no transaction entered & remaining <= 20 minutes (1200s)
+            const banner = document.getElementById('no-tx-warning-banner');
+            const bannerText = document.getElementById('home-no-tx-text');
+            if (depositTimerActive && depositTimerSec <= 1200 && depositTimerSec > 0) {
+                banner.style.display = 'flex';
+                bannerText.innerText = `⚠️ No Transaction Entered! ${formatted} left before Failed`;
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        function resetDepositToStart() {
+            stopDepositTimer();
+            document.getElementById('deposit-step-2').style.display = 'none';
+            document.getElementById('deposit-step-1').style.display = 'block';
+            document.getElementById('sms-paste-input').value = '';
+            document.getElementById('deposit-verify-result').style.display = 'none';
         }
 
         // Initialize App
@@ -1521,14 +1764,18 @@
             document.getElementById('prof-name').innerText = currentUser.name;
             document.getElementById('prof-id').innerText = "ID: " + currentUser.id;
             refreshBalanceUI();
-            applyLogoEverywhere(appConfig.customLogoUrl, 'CB', false);
+            applyLogoEverywhere(appConfig.customLogoUrl, 'TG', false);
+            renderAdminWithdrawRequests();
             startCountdownTimer();
+
+            if (depositTimerActive && depositTimerSec > 0) {
+                startDepositTimer(false);
+            }
 
             if (ADMIN_IDS.includes(Number(currentUser.id))) {
                 document.getElementById('admin-trigger-btn').style.display = 'block';
             }
 
-            // 3-Second Rotating Splash Screen
             setTimeout(() => {
                 const splash = document.getElementById('splash-screen');
                 splash.style.opacity = '0';
@@ -1539,7 +1786,6 @@
             }, 3000);
         };
 
-        // Countdown Timer
         function startCountdownTimer() {
             let totalSec = (7 * 3600) + (52 * 60) + 43;
             setInterval(() => {
@@ -1573,7 +1819,7 @@
             const isMember = await fetchTelegramMemberStatus(currentUser.id);
             if (isMember) {
                 statusBox.className = 'alert-msg alert-success';
-                statusBox.innerHTML = '✅ Successful! Welcome to Cassa Bet.';
+                statusBox.innerHTML = '✅ Successful! Welcome to True Games.';
                 setTimeout(() => {
                     document.getElementById('channel-gate').style.display = 'none';
                 }, 1000);
@@ -1603,14 +1849,78 @@
             }
         });
 
-        // Navigation
+        // Navigation with Pending Deposit Guard
         function switchPage(pageId, navEl) {
+            const onDepositStep2 = document.getElementById('deposit-step-2').style.display === 'block';
+            if (onDepositStep2 && pageId !== 'deposit' && depositTimerActive) {
+                openStatusModal(
+                    'exit_deposit',
+                    '● PENDING',
+                    'Deposit Transaction Pending',
+                    'Your deposit is still pending verification. If you leave now, the 30-minute timer continues.',
+                    `Time remaining: ${formatMMSS(depositTimerSec)}`,
+                    () => {
+                        document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+                        document.getElementById('page-' + pageId).classList.add('active');
+                        if (navEl) {
+                            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                            navEl.classList.add('active');
+                        }
+                    }
+                );
+                return;
+            }
+
             document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
             document.getElementById('page-' + pageId).classList.add('active');
             if (navEl) {
                 document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
                 navEl.classList.add('active');
             }
+        }
+
+        let pendingExitCallback = null;
+        function openStatusModal(mode, badgeText, title, desc, timerText, onConfirm = null) {
+            modalMode = mode;
+            pendingExitCallback = onConfirm;
+            document.getElementById('tx-modal-badge').innerText = badgeText;
+            document.getElementById('tx-modal-title').innerText = title;
+            document.getElementById('tx-modal-desc').innerText = desc;
+
+            const timerBox = document.getElementById('tx-modal-timer');
+            if (timerText) {
+                timerBox.style.display = 'block';
+                timerBox.innerText = timerText;
+            } else {
+                timerBox.style.display = 'none';
+            }
+
+            document.getElementById('tx-status-modal').style.display = 'flex';
+        }
+
+        function closeStatusModal() {
+            document.getElementById('tx-status-modal').style.display = 'none';
+            modalMode = null;
+            pendingExitCallback = null;
+        }
+
+        function handleModalCancelAction() {
+            if (modalMode === 'exit_deposit') {
+                resetDepositToStart();
+                closeStatusModal();
+            } else {
+                closeStatusModal();
+            }
+        }
+
+        function handleModalConfirmAction() {
+            const cb = pendingExitCallback;
+            closeStatusModal();
+            if (typeof cb === 'function') cb();
+        }
+
+        function openPendingModal() {
+            switchPage('deposit');
         }
 
         function switchPromoTab(tab) {
@@ -1627,7 +1937,7 @@
             }
             currentUser.balance += 15;
             currentUser.shamoClaimed = true;
-            localStorage.setItem('cb_shamo_claimed', 'true');
+            localStorage.setItem('tg_shamo_claimed', 'true');
             refreshBalanceUI();
             alert("🎉 +15.00 ETB Shamo Bonus credited to your wallet!");
         }
@@ -1637,7 +1947,7 @@
         }
 
         function refreshBalanceUI() {
-            localStorage.setItem('cb_balance', currentUser.balance.toFixed(2));
+            localStorage.setItem('tg_balance', currentUser.balance.toFixed(2));
             document.getElementById('header-balance').innerText = currentUser.balance.toFixed(2) + " ETB";
             document.getElementById('withdraw-avail-bal').innerText = "ETB " + currentUser.balance.toFixed(2);
             document.getElementById('profile-total-bal').innerText = "ETB " + currentUser.balance.toFixed(2);
@@ -1661,7 +1971,7 @@
             });
         }
 
-        // ================= DEPOSIT & 8-RULE SMS VERIFICATION =================
+        // ================= DEPOSIT + 30-MIN TIMER + 8-RULE SMS VERIFICATION =================
         function setDepositPreset(val, el) {
             document.getElementById('deposit-amount-input').value = val;
             document.querySelectorAll('#dep-preset-row .preset-chip').forEach(c => c.classList.remove('active'));
@@ -1693,6 +2003,8 @@
             document.getElementById('sms-verification-area').style.display = 'none';
             document.getElementById('show-sms-box-btn').style.display = 'block';
             document.getElementById('deposit-verify-result').style.display = 'none';
+
+            startDepositTimer(true);
         }
 
         function copyReceiverAccount() {
@@ -1705,9 +2017,8 @@
             document.getElementById('sms-verification-area').style.display = 'block';
         }
 
-        function resetDepositSteps() {
-            document.getElementById('deposit-step-2').style.display = 'none';
-            document.getElementById('deposit-step-1').style.display = 'block';
+        function cancelDepositSession() {
+            resetDepositToStart();
         }
 
         function verifyTransactionSMS() {
@@ -1754,18 +2065,19 @@
             }
 
             currentUser.usedTxIds.push(txId);
-            localStorage.setItem('cb_used_tx', JSON.stringify(currentUser.usedTxIds));
+            localStorage.setItem('tg_used_tx', JSON.stringify(currentUser.usedTxIds));
 
             let bonus = 0;
             if (!currentUser.firstDepositDone) {
                 bonus = (selectedDep.amount * appConfig.firstDepPercent) / 100;
                 currentUser.firstDepositDone = true;
-                localStorage.setItem('cb_first_dep', 'true');
+                localStorage.setItem('tg_first_dep', 'true');
             }
 
             const totalCredit = selectedDep.amount + bonus;
             currentUser.balance += totalCredit;
             refreshBalanceUI();
+            stopDepositTimer();
 
             resBox.className = 'alert-msg alert-success';
             resBox.innerHTML = `✅ Verified! ${selectedDep.amount} ETB` + (bonus > 0 ? ` + ${bonus} ETB (${appConfig.firstDepPercent}% First Deposit Bonus)` : '') + ` added to your balance!`;
@@ -1778,7 +2090,7 @@
             resBox.innerHTML = msg;
         }
 
-        // ================= WITHDRAW LOGIC =================
+        // ================= WITHDRAW LOGIC (ALL-SELECT + PENDING STATUS + ADMIN QUEUE) =================
         function setWithdrawPreset(val, el) {
             document.getElementById('wd-amount').value = val;
             document.querySelectorAll('#page-invite .preset-chip').forEach(c => c.classList.remove('active'));
@@ -1786,9 +2098,15 @@
         }
 
         function selectWithdrawBank(bank, el) {
-            selectedWdBank = bank;
-            document.querySelectorAll('#page-invite .bank-option').forEach(b => b.classList.remove('selected'));
+            selectedWdBanks = [bank];
+            document.querySelectorAll('#withdraw-banks-grid .bank-option').forEach(b => b.classList.remove('selected'));
             el.classList.add('selected');
+        }
+
+        function selectAllWithdrawBanks() {
+            const allCards = Array.from(document.querySelectorAll('#withdraw-banks-grid .bank-option'));
+            allCards.forEach(c => c.classList.add('selected'));
+            selectedWdBanks = ['Telebirr', 'CBE', 'Awash', 'Tsedey', 'Abay'];
         }
 
         function submitWithdraw() {
@@ -1800,7 +2118,7 @@
 
             if (!acc || !name || !amt) {
                 res.className = 'alert-msg alert-error';
-                res.innerText = "❌ Please fill all withdrawal fields.";
+                res.innerText = "❌ Please enter account/wallet number, holder name, and amount.";
                 return;
             }
             if (amt < 50) {
@@ -1816,8 +2134,77 @@
 
             currentUser.balance -= amt;
             refreshBalanceUI();
+
+            const banksLabel = selectedWdBanks.join(', ');
+            const reqObj = {
+                id: 'WD' + Math.floor(100000 + Math.random() * 900000),
+                userId: currentUser.id,
+                userName: currentUser.name,
+                banks: banksLabel,
+                account: acc,
+                holder: name,
+                amount: amt,
+                status: 'PENDING',
+                time: new Date().toLocaleTimeString()
+            };
+
+            appConfig.withdrawRequests.unshift(reqObj);
+            localStorage.setItem('tg_wd_requests', JSON.stringify(appConfig.withdrawRequests));
+            renderAdminWithdrawRequests();
+
             res.className = 'alert-msg alert-success';
-            res.innerText = `✅ Withdrawal of ${amt} ETB to ${selectedWdBank} (${acc} - ${name}) submitted!`;
+            res.innerText = `⏳ Pending: Withdrawal of ${amt} ETB (${banksLabel} • ${acc} • ${name}) sent to Admin.`;
+
+            openStatusModal(
+                'pending_withdraw',
+                '● PENDING',
+                'Withdrawal Request Pending',
+                `Amount: ${amt} ETB | Method: ${banksLabel} | Account: ${acc} (${name})`,
+                'Status: Pending Admin Approval',
+                null
+            );
+        }
+
+        function renderAdminWithdrawRequests() {
+            const listEl = document.getElementById('admin-withdraw-requests-list');
+            const countEl = document.getElementById('stat-pending-wd-count');
+            if (!listEl || !countEl) return;
+
+            const pendingOnly = appConfig.withdrawRequests.filter(r => r.status === 'PENDING');
+            countEl.innerText = String(pendingOnly.length);
+
+            if (appConfig.withdrawRequests.length === 0) {
+                listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No withdrawal requests yet.</p>';
+                return;
+            }
+
+            listEl.innerHTML = appConfig.withdrawRequests.map((r, idx) => `
+                <div class="req-item-card">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                        <strong>${r.amount} ETB • ${r.banks}</strong>
+                        <span style="color:${r.status === 'PENDING' ? '#f5c84c' : '#00e676'}; font-weight:800;">${r.status}</span>
+                    </div>
+                    <div style="color:var(--text-muted); font-size:0.74rem;">User: ${r.userName} (${r.userId}) • Acc: ${r.account} • Name: ${r.holder}</div>
+                    ${r.status === 'PENDING' ? `
+                        <div style="display:flex; gap:8px; margin-top:8px;">
+                            <button class="btn-primary" style="padding:6px; font-size:0.75rem;" onclick="resolveWithdrawRequest(${idx}, 'APPROVED')">Approve</button>
+                            <button class="btn-secondary" style="flex:1; padding:6px; font-size:0.75rem; border-color:#ff3b5c; color:#ff6b84;" onclick="resolveWithdrawRequest(${idx}, 'REJECTED')">Reject</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function resolveWithdrawRequest(index, newStatus) {
+            const req = appConfig.withdrawRequests[index];
+            if (!req) return;
+            req.status = newStatus;
+            if (newStatus === 'REJECTED' && Number(req.userId) === Number(currentUser.id)) {
+                currentUser.balance += req.amount;
+                refreshBalanceUI();
+            }
+            localStorage.setItem('tg_wd_requests', JSON.stringify(appConfig.withdrawRequests));
+            renderAdminWithdrawRequests();
         }
 
         // ================= CRASH / AVIATOR GAME ENGINE + LIVE GRAPH =================
@@ -1839,7 +2226,6 @@
             ctx.scale(dpr, dpr);
             ctx.clearRect(0, 0, rect.width, rect.height);
 
-            // Subtle grid lines
             ctx.strokeStyle = 'rgba(23, 212, 102, 0.12)';
             ctx.lineWidth = 1;
             for (let x = 20; x < rect.width; x += 40) {
@@ -1868,7 +2254,6 @@
                     return { x, y };
                 });
 
-                // Area gradient under curve
                 const grad = ctx.createLinearGradient(0, 0, 0, rect.height);
                 if (crashed) {
                     grad.addColorStop(0, 'rgba(255, 59, 92, 0.35)');
@@ -1886,7 +2271,6 @@
                 ctx.fillStyle = grad;
                 ctx.fill();
 
-                // Main curve line
                 ctx.beginPath();
                 ctx.moveTo(mapped[0].x, mapped[0].y);
                 mapped.forEach(p => ctx.lineTo(p.x, p.y));
@@ -1894,7 +2278,6 @@
                 ctx.lineWidth = 3.5;
                 ctx.stroke();
 
-                // Tip dot
                 const last = mapped[mapped.length - 1];
                 ctx.beginPath();
                 ctx.arc(last.x, last.y, 5, 0, Math.PI * 2);
@@ -1990,6 +2373,7 @@
             document.getElementById('admin-tab-' + tabName).classList.add('active');
             document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
             btnEl.classList.add('active');
+            if (tabName === 'statics') renderAdminWithdrawRequests();
         }
 
         function previewGalleryLogo(input) {
@@ -2002,6 +2386,23 @@
                 document.getElementById('gallery-logo-preview-wrap').style.display = 'flex';
             };
             reader.readAsDataURL(file);
+        }
+
+        function previewBankLogo(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                pendingBankLogoDataUrl = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyBankLogoFromGallery() {
+            const targetBank = document.getElementById('admin-bank-logo-target').value;
+            if (!pendingBankLogoDataUrl) return alert("Select a bank logo image from gallery first.");
+            applyBankLogoEverywhere(targetBank, pendingBankLogoDataUrl);
+            alert(`✅ ${targetBank.toUpperCase()} logo updated across Deposit & Withdraw!`);
         }
 
         function sendAdminBroadcast() {
@@ -2024,7 +2425,7 @@
             } else {
                 imgEl.style.display = 'none';
             }
-            alert("✅ Broadcast published to all members!");
+            alert("✅ Broadcast published!");
         }
 
         function adminAdjustBalance(type) {
@@ -2061,17 +2462,17 @@
             if (pendingGalleryLogoDataUrl) {
                 if (scope === 'selected_game') {
                     appConfig.gameLogos[selectedGame] = pendingGalleryLogoDataUrl;
-                    localStorage.setItem('cb_game_logos', JSON.stringify(appConfig.gameLogos));
+                    localStorage.setItem('tg_game_logos', JSON.stringify(appConfig.gameLogos));
                     applyLogoToSingleGame(selectedGame, pendingGalleryLogoDataUrl);
-                    alert(`✅ Gallery logo applied to ${document.getElementById('gc-select-game').value} only!`);
+                    alert(`✅ Full-square gallery logo applied to ${document.getElementById('gc-select-game').value}!`);
                 } else {
                     appConfig.customLogoUrl = pendingGalleryLogoDataUrl;
-                    localStorage.setItem('cb_custom_logo', pendingGalleryLogoDataUrl);
-                    applyLogoEverywhere(appConfig.customLogoUrl, newLogo || 'CB', true);
-                    alert("✅ Gallery logo applied across all places!");
+                    localStorage.setItem('tg_custom_logo', pendingGalleryLogoDataUrl);
+                    applyLogoEverywhere(appConfig.customLogoUrl, newLogo || 'TG', true);
+                    alert("✅ Full-square gallery logo applied across all places!");
                 }
             } else {
-                applyLogoEverywhere('', newLogo || 'CB', false);
+                applyLogoEverywhere('', newLogo || 'TG', false);
                 alert("✅ Brand name & badge updated!");
             }
         }
@@ -2106,8 +2507,9 @@
             if (!bank || !acc || !holder) return alert("Fill all bank details.");
 
             const grid = document.getElementById('deposit-methods-grid');
+            const key = bank.toLowerCase();
             grid.innerHTML += `
-                <div class="bank-option" onclick="selectDepositMethod('${bank}', '${acc}', '${holder}', this)">
+                <div class="bank-option" data-bank-key="${key}" onclick="selectDepositMethod('${bank}', '${acc}', '${holder}', this)">
                     <div class="bank-logo-box logo-awash">${bank.substring(0,2).toUpperCase()}</div>
                     <div>
                         <div style="font-weight:700; font-size:0.88rem;">${bank}</div>
@@ -2125,7 +2527,7 @@
 
         function redeemPromoPrompt() {
             const code = prompt("Enter Promo Coupon Code:");
-            if (code && code.toUpperCase() === "CASSA10") {
+            if (code && code.toUpperCase() === "TRUE10") {
                 currentUser.balance += 10;
                 refreshBalanceUI();
                 alert("🎉 10 ETB Coupon Redeemed!");
@@ -2135,7 +2537,7 @@
         }
 
         function copyRefLink() {
-            navigator.clipboard.writeText(`https://t.me/CassaBetBot?start=${currentUser.id}`);
+            navigator.clipboard.writeText(`https://t.me/TrueGamesBot?start=${currentUser.id}`);
             alert("✅ Referral link copied!");
         }
     </script>
