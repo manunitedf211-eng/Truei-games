@@ -223,29 +223,83 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* Hero Banner */
-        .hero-banner {
-            background: linear-gradient(120deg, #0b331b 0%, #145c32 55%, #091c11 100%);
+        /* Large 2x Graph Arena Banner */
+        .arena-graph-card {
+            background: radial-gradient(circle at bottom left, #124225 0%, #07120b 80%);
             border-radius: 16px;
-            padding: 16px;
+            height: 175px;
             margin-bottom: 12px;
             border: 1px solid #1f6e3f;
             position: relative;
             overflow: hidden;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+        }
+
+        #arena-live-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .arena-graph-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .arena-mult-display {
+            font-size: 2.35rem;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 18px rgba(23, 212, 102, 0.75);
+            line-height: 1.05;
+        }
+
+        .arena-logo-slot {
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            background: rgba(6, 12, 8, 0.72);
+            border: 1px solid rgba(23, 212, 102, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .arena-logo-slot.active {
+            display: flex;
+        }
+
+        .arena-logo-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
         .hero-tag {
             background: var(--primary);
             color: #05140b;
-            font-size: 0.68rem;
+            font-size: 0.66rem;
             font-weight: 900;
             padding: 3px 8px;
             border-radius: 6px;
             display: inline-block;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
         }
 
-        /* Quick Action Strip (3 Columns now that Spain button is removed) */
+        /* Quick Action Strip (3 Columns) */
         .quick-actions-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -346,11 +400,12 @@
         }
 
         .winner-card {
-            min-width: 112px;
+            min-width: 122px;
             background: var(--card-bg);
             border-radius: 12px;
             padding: 9px;
             border: 1px solid var(--border-subtle);
+            flex-shrink: 0;
         }
 
         /* Category Pills & Search */
@@ -937,13 +992,22 @@
 
     <!-- ================= CASINO / HOME PAGE ================= -->
     <div id="page-home" class="page-section active">
-        <div class="hero-banner">
-            <span class="hero-tag" id="first-dep-banner-tag">FAST KENO • +25% FIRST DEPOSIT</span>
-            <h2 style="font-size:1.25rem; margin-bottom:3px;">TRUE GAMES ARENA</h2>
-            <p style="font-size:0.8rem; color:#c8ebd6;">10 ETB Welcome Bonus • Instant Deposits & Withdrawals</p>
+        <!-- Large 2x Live Graph Card replacing TRUE GAMES ARENA rectangle -->
+        <div class="arena-graph-card" onclick="openGame('Aviator')">
+            <canvas id="arena-live-canvas"></canvas>
+            <div class="arena-graph-content">
+                <div>
+                    <span class="hero-tag" id="first-dep-banner-tag">LIVE CRASH GRAPH • +25% FIRST DEPOSIT</span>
+                    <div class="arena-mult-display" id="arena-hero-mult">2.00x</div>
+                    <p style="font-size:0.78rem; color:#c8ebd6; margin-top:4px;">Tap to launch live multiplier arena</p>
+                </div>
+                <div class="arena-logo-slot" id="arena-banner-logo-box">
+                    <img id="arena-banner-logo-img" src="" alt="Arena Logo">
+                </div>
+            </div>
         </div>
 
-        <!-- Quick Actions Row (Spain button removed) -->
+        <!-- Quick Actions Row -->
         <div class="quick-actions-grid">
             <div class="quick-card" onclick="redeemPromoPrompt()">
                 <i class="fa-solid fa-ticket" style="color:#f5c84c; font-size:1.1rem; margin-bottom:4px;"></i>
@@ -978,28 +1042,12 @@
             </div>
         </div>
 
-        <!-- Recent Big Wins -->
+        <!-- Recent Big Wins (Dynamic Real Wins) -->
         <div class="section-title">
             <span><i class="fa-solid fa-trophy" style="color:#f5c84c;"></i> Recent Big Wins</span>
             <span style="font-size:0.7rem; color:var(--primary);">● LIVE</span>
         </div>
-        <div class="winners-scroll">
-            <div class="winner-card">
-                <div style="font-size:0.7rem; color:var(--text-muted);">Aviator • x4.55</div>
-                <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">Br 4,010</div>
-                <div style="font-size:0.68rem; color:var(--text-muted);">0912****48</div>
-            </div>
-            <div class="winner-card">
-                <div style="font-size:0.7rem; color:var(--text-muted);">Fast Keno</div>
-                <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">Br 10,000</div>
-                <div style="font-size:0.68rem; color:var(--text-muted);">0911****19</div>
-            </div>
-            <div class="winner-card">
-                <div style="font-size:0.7rem; color:var(--text-muted);">Mines Pro</div>
-                <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">Br 43.5k</div>
-                <div style="font-size:0.68rem; color:var(--text-muted);">irrele****</div>
-            </div>
-        </div>
+        <div class="winners-scroll" id="recent-big-wins-list"></div>
 
         <!-- Lobby Filter & Search -->
         <div class="category-tabs">
@@ -1010,7 +1058,7 @@
         </div>
         <input type="text" id="game-search-input" class="form-input" placeholder="🔍 Find a Game..." oninput="searchGames()">
 
-        <!-- Games Grid (Spain game removed) -->
+        <!-- Games Grid -->
         <div class="games-grid" id="games-list-grid">
             <div class="game-card" data-game-key="aviator" data-cat="hot crash popular" data-name="aviator" style="background:linear-gradient(180deg, #5c121b 0%, var(--card-bg) 100%);" onclick="openGame('Aviator')">
                 <img class="game-card-bg-img" src="" alt="Aviator">
@@ -1453,6 +1501,7 @@
 
             <label style="font-size:0.8rem; color:var(--text-muted);">Injector Code (Custom Logic / RTP / Multiplier Script):</label>
             <textarea id="gc-injector-code" class="form-input" rows="3" placeholder="Paste injector code e.g. { rtp: 96, maxCrash: 15.5 }"></textarea>
+            <div id="saved-injector-badge" style="font-size:0.74rem; color:var(--primary); margin-bottom:8px;"></div>
             <button class="btn-secondary" style="width:100%;" onclick="applyGameInjector()">Apply Injector Code</button>
         </div>
 
@@ -1494,8 +1543,19 @@
             <button class="btn-secondary" style="width:100%;" onclick="saveBonusSettings()">Update Deposit Bonus</button>
         </div>
 
-        <!-- 6. Pre-Entry Splash Logo, Inside-App Header Logo Add/Edit/Delete & Bank Logos -->
+        <!-- 6. Arena Graph Logo, Entry Splash Logo, Header Logo & Bank Logos -->
         <div id="admin-tab-theme" class="admin-subpanel">
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> 2x Graph Arena Logo (Add / Delete)</h4>
+            <input type="file" id="admin-arena-logo-file" accept="image/*" class="form-input" onchange="previewArenaLogo(this)">
+            <div id="arena-logo-preview-box" class="logo-preview-chip">
+                <img id="arena-logo-preview-img" src="" alt="">
+                <span id="arena-logo-preview-status" style="font-size:0.76rem; color:var(--primary); font-weight:700;">New arena logo ready</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:16px;">
+                <button class="btn-primary" onclick="applyArenaGraphLogo()">Add to 2x Graph</button>
+                <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="deleteArenaGraphLogo()">Delete</button>
+            </div>
+
             <h4 style="margin-bottom:8px;"><i class="fa-solid fa-hourglass-start" style="color:var(--primary);"></i> Entry Splash Logo (Before Entering App)</h4>
             <input type="file" id="admin-entry-logo-file" accept="image/*" class="form-input" onchange="previewEntryLogo(this)">
             <div id="entry-logo-preview-box" class="logo-preview-chip">
@@ -1611,12 +1671,9 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        // Owner IDs & Support Target (@aman_orginall_1 / 8319043148)
         const OWNER_IDS = [8319043148, 8797798511];
         const SUPPORT_USERNAME = "aman_orginall_1";
-        const SUPPORT_ID = "8319043148";
 
-        // Safe notification helper (works inside Telegram Mini App without native alert blocking)
         function notifyUser(msg, isSuccess = true) {
             const banner = document.getElementById('admin-status-banner');
             if (banner && document.getElementById('page-admin').classList.contains('active')) {
@@ -1630,9 +1687,6 @@
                     return;
                 }
             } catch (e) {}
-            if (!banner || !document.getElementById('page-admin').classList.contains('active')) {
-                console.log(msg);
-            }
         }
 
         function safeSaveStorage(key, value) {
@@ -1644,7 +1698,28 @@
             }
         }
 
-        // User State
+        const DEFAULT_GAMES = [
+            { key: 'aviator', name: 'Aviator', cat: 'hot crash popular', icon: '✈️', bg: 'linear-gradient(180deg, #5c121b 0%, var(--card-bg) 100%)' },
+            { key: 'fast keno', name: 'Fast Keno', cat: 'hot popular', icon: '🎱', bg: 'linear-gradient(180deg, #0d4a28 0%, var(--card-bg) 100%)' },
+            { key: 'chicken road 2', name: 'Chicken Road 2', cat: 'hot popular', icon: '🐔', bg: 'linear-gradient(180deg, #692b0c 0%, var(--card-bg) 100%)' },
+            { key: 'rocket star', name: 'Rocket Star', cat: 'crash hot', icon: '🚀', bg: 'linear-gradient(180deg, #112a4a 0%, var(--card-bg) 100%)' },
+            { key: 'chicken coin', name: 'Chicken Coin', cat: 'popular', icon: '🪙', bg: 'linear-gradient(180deg, #543d09 0%, var(--card-bg) 100%)' },
+            { key: 'jetx', name: 'JetX', cat: 'crash popular', icon: '🛸', bg: 'linear-gradient(180deg, #1a237e 0%, var(--card-bg) 100%)' },
+            { key: 'habesha fortune 5', name: 'Habesha Fortune 5', cat: 'hot popular', icon: '👑', bg: 'linear-gradient(180deg, #1b4d2e 0%, var(--card-bg) 100%)' },
+            { key: 'mines pro', name: 'Mines Pro', cat: 'crash hot', icon: '💣', bg: 'linear-gradient(180deg, #172e47 0%, var(--card-bg) 100%)' }
+        ];
+
+        const DEFAULT_DEP_BANKS = [
+            { method: 'Telebirr', account: '0905295422', holder: 'Amanuel', logoClass: 'logo-telebirr', badge: 'TB', selected: true },
+            { method: 'CBE', account: '1000406976843', holder: 'Amanuel', logoClass: 'logo-cbe', badge: 'CBE', selected: false }
+        ];
+
+        const INITIAL_BIG_WINS = [
+            { game: 'Aviator • x4.55', amount: 'Br 4,010', user: '0912****48' },
+            { game: 'Fast Keno', amount: 'Br 10,000', user: '0911****19' },
+            { game: 'Mines Pro', amount: 'Br 43.5k', user: 'irrele****' }
+        ];
+
         let currentUser = {
             id: tg.initDataUnsafe?.user?.id || 8319043148,
             name: tg.initDataUnsafe?.user?.first_name || "Player",
@@ -1654,15 +1729,22 @@
             shamoLastClaimTs: parseInt(localStorage.getItem('tg_shamo_claim_ts') || '0', 10)
         };
 
-        // App Config State
         let appConfig = {
-            welcomeBonus: 10,
-            firstDepPercent: 25,
-            forcedCrash: null,
+            appName: localStorage.getItem('tg_app_name') || 'True Games',
+            badgeText: localStorage.getItem('tg_badge_text') || 'TG',
+            arenaColor: localStorage.getItem('tg_arena_color') || '#060907',
+            firstDepPercent: parseFloat(localStorage.getItem('tg_first_dep_pct')) || 25,
+            forcedCrash: localStorage.getItem('tg_forced_crash') ? parseFloat(localStorage.getItem('tg_forced_crash')) : null,
+            arenaLogoUrl: localStorage.getItem('tg_arena_logo') || '',
             entryLogoUrl: localStorage.getItem('tg_entry_logo') || '',
             headerLogoUrl: localStorage.getItem('tg_header_logo') || '',
             gameLogos: JSON.parse(localStorage.getItem('tg_game_logos') || '{}'),
+            gameInjectors: JSON.parse(localStorage.getItem('tg_game_injectors') || '{}'),
             bankLogos: JSON.parse(localStorage.getItem('tg_bank_logos') || '{}'),
+            gamesList: JSON.parse(localStorage.getItem('tg_games_list') || 'null') || DEFAULT_GAMES,
+            depBanksList: JSON.parse(localStorage.getItem('tg_dep_banks_list') || 'null') || DEFAULT_DEP_BANKS,
+            bigWins: JSON.parse(localStorage.getItem('tg_big_wins') || 'null') || INITIAL_BIG_WINS,
+            broadcast: JSON.parse(localStorage.getItem('tg_broadcast_data') || 'null'),
             withdrawRequests: JSON.parse(localStorage.getItem('tg_wd_requests') || '[]'),
             profileActivities: JSON.parse(localStorage.getItem('tg_profile_activities') || '[]'),
             subAdmins: JSON.parse(localStorage.getItem('tg_sub_admins') || '[]'),
@@ -1671,13 +1753,13 @@
             shamoMinutes: parseInt(localStorage.getItem('tg_shamo_minutes') || '1440', 10)
         };
 
-        // Continuous Deposit Timer State (1800s = 30m)
         const THIRTY_MIN_SECONDS = 30 * 60;
         let depositTimerSec = parseInt(localStorage.getItem('tg_dep_timer_sec') || '0', 10);
         let depositTimerActive = localStorage.getItem('tg_dep_timer_active') === 'true';
         let depositTimerInterval = null;
         let leftMiniAppWhilePending = localStorage.getItem('tg_left_while_pending') === 'true';
 
+        let pendingArenaLogoDataUrl = '';
         let pendingEntryLogoDataUrl = '';
         let pendingHeaderLogoDataUrl = '';
         let pendingSingleGameLogoDataUrl = '';
@@ -1709,18 +1791,96 @@
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
-        // Apply Full-Bleed Edge-to-Edge Logo to ONE Specific Game
-        function applyLogoToSingleGame(gameKey, logoUrl) {
-            const key = gameKey.toLowerCase();
-            const card = document.querySelector(`.game-card[data-game-key="${key}"]`);
-            if (!card) return;
-            const bgImg = card.querySelector('.game-card-bg-img');
-            if (logoUrl) {
-                bgImg.src = logoUrl;
-                card.classList.add('has-custom-logo');
+        // Render Dynamic Games Grid from Saved Config
+        function renderGamesGrid() {
+            const grid = document.getElementById('games-list-grid');
+            if (!grid) return;
+            grid.innerHTML = appConfig.gamesList.map(g => {
+                const logoUrl = appConfig.gameLogos[g.key] || '';
+                const hasCustom = Boolean(logoUrl);
+                return `
+                    <div class="game-card ${hasCustom ? 'has-custom-logo' : ''}"
+                         data-game-key="${g.key}"
+                         data-cat="${g.cat}"
+                         data-name="${g.key}"
+                         style="background:${g.bg || 'linear-gradient(180deg, #163d28 0%, var(--card-bg) 100%)'};"
+                         onclick="openGame('${g.name.replace(/'/g, "\\'")}')">
+                        <img class="game-card-bg-img" src="${logoUrl}" alt="${g.name}">
+                        <div class="game-card-icon">${g.icon || '🎮'}</div>
+                        <div class="game-card-title">${g.name}</div>
+                    </div>
+                `;
+            }).join('');
+            populateGameSelectDropdown();
+        }
+
+        // Render Deposit Banks from Saved Config
+        function renderDepositBanksGrid() {
+            const grid = document.getElementById('deposit-methods-grid');
+            if (!grid) return;
+            grid.innerHTML = appConfig.depBanksList.map((b, idx) => {
+                const key = b.method.toLowerCase();
+                const customLogo = appConfig.bankLogos[key];
+                const innerLogo = customLogo
+                    ? `<img src="${customLogo}" alt="${b.method}">`
+                    : (b.badge || b.method.substring(0, 2).toUpperCase());
+                const isSel = b.selected || idx === 0;
+                if (isSel) {
+                    selectedDep = { method: b.method, account: b.account, name: b.holder, amount: selectedDep.amount };
+                }
+                return `
+                    <div class="bank-option ${isSel ? 'selected' : ''}" data-bank-key="${key}" onclick="selectDepositMethod('${b.method}', '${b.account}', '${b.holder}', this)">
+                        <div class="bank-logo-box ${b.logoClass || 'logo-awash'}">${innerLogo}</div>
+                        <div>
+                            <div style="font-weight:700; font-size:0.88rem;">${b.method}</div>
+                            <div style="font-size:0.68rem; color:var(--text-muted);">${b.account} • ${b.holder}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Dynamic Recent Big Wins from Real Wins
+        function renderRecentBigWins() {
+            const wrap = document.getElementById('recent-big-wins-list');
+            if (!wrap) return;
+            wrap.innerHTML = appConfig.bigWins.map(w => `
+                <div class="winner-card">
+                    <div style="font-size:0.7rem; color:var(--text-muted);">${w.game}</div>
+                    <div style="color:var(--primary); font-weight:800; font-size:0.9rem;">${w.amount}</div>
+                    <div style="font-size:0.68rem; color:var(--text-muted);">${w.user}</div>
+                </div>
+            `).join('');
+        }
+
+        function recordRealWin(gameName, multValue, payoutAmount) {
+            const maskedId = String(currentUser.id).length >= 6
+                ? `${String(currentUser.id).slice(0, 4)}****${String(currentUser.id).slice(-2)}`
+                : `ID****${currentUser.id}`;
+            appConfig.bigWins.unshift({
+                game: `${gameName} • x${multValue.toFixed(2)}`,
+                amount: `Br ${payoutAmount.toFixed(2)}`,
+                user: maskedId
+            });
+            appConfig.bigWins = appConfig.bigWins.slice(0, 12);
+            safeSaveStorage('tg_big_wins', JSON.stringify(appConfig.bigWins));
+            renderRecentBigWins();
+        }
+
+        // Restore Saved Broadcast if present
+        function restoreSavedBroadcast() {
+            if (!appConfig.broadcast || !appConfig.broadcast.msg) return;
+            const banner = document.getElementById('live-broadcast-banner');
+            const textEl = document.getElementById('live-broadcast-text');
+            const imgEl = document.getElementById('live-broadcast-img');
+            banner.style.display = 'block';
+            textEl.innerText = appConfig.broadcast.msg;
+            textEl.style.color = appConfig.broadcast.color || '#ffffff';
+            if (appConfig.broadcast.photo) {
+                imgEl.src = appConfig.broadcast.photo;
+                imgEl.style.display = 'block';
             } else {
-                bgImg.src = '';
-                card.classList.remove('has-custom-logo');
+                imgEl.style.display = 'none';
             }
         }
 
@@ -1728,13 +1888,20 @@
             const gameName = document.getElementById('gc-select-game')?.value || '';
             const key = gameName.toLowerCase();
             const ind = document.getElementById('game-logo-saved-indicator');
-            if (!ind) return;
-            if (appConfig.gameLogos[key]) {
-                ind.style.color = '#17d466';
-                ind.innerText = `● Custom logo active on "${gameName}"`;
-            } else {
-                ind.style.color = '#8b9a90';
-                ind.innerText = `○ Default icon on "${gameName}"`;
+            const injBadge = document.getElementById('saved-injector-badge');
+            if (ind) {
+                if (appConfig.gameLogos[key]) {
+                    ind.style.color = '#17d466';
+                    ind.innerText = `● Custom logo active on "${gameName}"`;
+                } else {
+                    ind.style.color = '#8b9a90';
+                    ind.innerText = `○ Default icon on "${gameName}"`;
+                }
+            }
+            if (injBadge) {
+                injBadge.innerText = appConfig.gameInjectors[key]
+                    ? `● Active Injector saved in storage for "${gameName}"`
+                    : `○ No injector saved yet for "${gameName}"`;
             }
         }
 
@@ -1749,7 +1916,32 @@
             });
         }
 
-        function syncAllLogosAndGames() {
+        function syncAllLogosAndTheme() {
+            document.body.style.backgroundColor = appConfig.arenaColor;
+            const colorPicker = document.getElementById('casino-bg-picker');
+            if (colorPicker) colorPicker.value = appConfig.arenaColor;
+
+            document.getElementById('app-title-text').innerText = appConfig.appName;
+            document.getElementById('splash-brand-text').innerText = appConfig.appName.toUpperCase();
+            document.title = appConfig.appName;
+            document.getElementById('first-dep-banner-tag').innerText = `LIVE CRASH GRAPH • +${appConfig.firstDepPercent}% FIRST DEPOSIT`;
+            document.getElementById('admin-shamo-code').value = appConfig.shamoCode;
+            document.getElementById('admin-shamo-amount').value = appConfig.shamoAmount;
+            document.getElementById('admin-shamo-minutes').value = appConfig.shamoMinutes;
+            document.getElementById('shamo-reward-label').innerText = `+${appConfig.shamoAmount} ETB`;
+
+            // 2x Arena Graph Logo
+            const arenaLogoBox = document.getElementById('arena-banner-logo-box');
+            const arenaLogoImg = document.getElementById('arena-banner-logo-img');
+            if (appConfig.arenaLogoUrl) {
+                arenaLogoImg.src = appConfig.arenaLogoUrl;
+                arenaLogoBox.classList.add('active');
+            } else {
+                arenaLogoImg.src = '';
+                arenaLogoBox.classList.remove('active');
+            }
+
+            // Splash Logo
             const splashImg = document.getElementById('splash-custom-img');
             if (appConfig.entryLogoUrl) {
                 splashImg.src = appConfig.entryLogoUrl;
@@ -1759,42 +1951,92 @@
                 splashImg.style.display = 'none';
             }
 
+            // Inside App Header Logo
             const headerBadge = document.getElementById('app-logo-badge');
             if (appConfig.headerLogoUrl) {
                 headerBadge.innerHTML = `<img src="${appConfig.headerLogoUrl}" alt="Header Logo">`;
             } else {
-                const customText = document.getElementById('gc-new-logo')?.value.trim();
-                headerBadge.innerText = customText || 'TG';
+                headerBadge.innerText = appConfig.badgeText || 'TG';
             }
-
-            Object.keys(appConfig.gameLogos).forEach(gk => {
-                applyLogoToSingleGame(gk, appConfig.gameLogos[gk]);
-            });
 
             Object.keys(appConfig.bankLogos).forEach(bk => {
                 applyBankLogoEverywhere(bk, appConfig.bankLogos[bk]);
             });
-
-            populateGameSelectDropdown();
-            refreshSelectedGameLogoBadge();
         }
 
         function populateGameSelectDropdown() {
             const sel = document.getElementById('gc-select-game');
             if (!sel) return;
             const prevVal = sel.value;
-            const cards = Array.from(document.querySelectorAll('#games-list-grid .game-card'));
-            sel.innerHTML = cards.map(c => {
-                const title = c.querySelector('.game-card-title').innerText;
-                return `<option value="${title}">${title}</option>`;
-            }).join('');
+            sel.innerHTML = appConfig.gamesList.map(g => `<option value="${g.name}">${g.name}</option>`).join('');
             if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
                 sel.value = prevVal;
             }
             refreshSelectedGameLogoBadge();
         }
 
-        // Continuous Timer (Persists even when leaving Mini App; disappears when cancelled)
+        // Live 2x Arena Graph on Home Screen
+        let arenaGraphPhase = 0;
+        function startArenaLiveGraph() {
+            const canvas = document.getElementById('arena-live-canvas');
+            const multLabel = document.getElementById('arena-hero-mult');
+            if (!canvas || !multLabel) return;
+
+            setInterval(() => {
+                arenaGraphPhase = (arenaGraphPhase + 0.05) % 1;
+                const liveMult = (2.00 + Math.sin(arenaGraphPhase * Math.PI * 2) * 0.45 + (arenaGraphPhase * 0.65)).toFixed(2);
+                multLabel.innerText = `${liveMult}x`;
+
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, rect.width, rect.height);
+
+                ctx.strokeStyle = 'rgba(23, 212, 102, 0.12)';
+                ctx.lineWidth = 1;
+                for (let x = 16; x < rect.width; x += 36) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, rect.height);
+                    ctx.stroke();
+                }
+
+                const startX = 14;
+                const startY = rect.height - 16;
+                const endX = startX + Math.max(40, arenaGraphPhase * (rect.width - 36));
+                const endY = Math.max(24, startY - Math.pow(arenaGraphPhase, 1.35) * (rect.height - 48));
+
+                const grad = ctx.createLinearGradient(0, 0, 0, rect.height);
+                grad.addColorStop(0, 'rgba(23, 212, 102, 0.34)');
+                grad.addColorStop(1, 'rgba(23, 212, 102, 0.0)');
+
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.quadraticCurveTo(startX + (endX - startX) * 0.55, startY, endX, endY);
+                ctx.lineTo(endX, startY);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.quadraticCurveTo(startX + (endX - startX) * 0.55, startY, endX, endY);
+                ctx.strokeStyle = '#26eb78';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(endX, endY, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+            }, 90);
+        }
+
+        // Continuous Deposit Timer
         function startDepositTimer(resetTo30Min = false) {
             if (resetTo30Min) {
                 depositTimerSec = THIRTY_MIN_SECONDS;
@@ -1847,9 +2089,7 @@
         function updateDepositTimerUI() {
             const formatted = formatMMSS(depositTimerSec);
             const timerEl = document.getElementById('dep-30min-timer');
-            if (timerEl) {
-                timerEl.innerText = `⏱ Transaction Timer: ${formatted} remaining`;
-            }
+            if (timerEl) timerEl.innerText = `⏱ Transaction Timer: ${formatted} remaining`;
 
             const pill = document.getElementById('floating-pending-pill');
             const pillTime = document.getElementById('pill-pending-timer');
@@ -1941,17 +2181,20 @@
             list.innerHTML = baseWelcomeHtml + dynamicHtml;
         }
 
-        // Initialize App (Direct entry without channel join wall)
         window.onload = () => {
             document.getElementById('prof-name').innerText = currentUser.name;
             document.getElementById('prof-id').innerText = "ID: " + currentUser.id;
-            document.getElementById('shamo-reward-label').innerText = `+${appConfig.shamoAmount} ETB`;
             refreshBalanceUI();
-            syncAllLogosAndGames();
+            renderGamesGrid();
+            renderDepositBanksGrid();
+            renderRecentBigWins();
+            restoreSavedBroadcast();
+            syncAllLogosAndTheme();
             renderAdminWithdrawRequests();
             renderProfileActivities();
             renderSubAdminsList();
             startCountdownTimer();
+            startArenaLiveGraph();
 
             if (depositTimerActive && depositTimerSec > 0) {
                 startDepositTimer(false);
@@ -1993,7 +2236,6 @@
             }
         });
 
-        // Navigation: Pending Deposit Modal with Continue -> Deposit & Cancel -> Cancel Deposit
         function switchPage(pageId, navEl) {
             const onDepositStep2 = document.getElementById('deposit-step-2').style.display === 'block';
             if (onDepositStep2 && pageId !== 'deposit' && depositTimerActive) {
@@ -2085,7 +2327,6 @@
             document.getElementById('promo-content-history').style.display = isPromos ? 'none' : 'block';
         }
 
-        // Shamo Claim by Code (Admin Configurable Code, Amount & Minutes)
         function claimShamoByCode() {
             const enteredCode = document.getElementById('shamo-code-input').value.trim();
             const msgBox = document.getElementById('shamo-claim-msg');
@@ -2115,7 +2356,6 @@
             document.getElementById('shamo-code-input').value = '';
         }
 
-        // Support Direct to @aman_orginall_1
         function openSupport() {
             const url = `https://t.me/${SUPPORT_USERNAME}`;
             try {
@@ -2132,7 +2372,6 @@
             document.getElementById('profile-total-bal').innerText = "ETB " + currentUser.balance.toFixed(2);
         }
 
-        // Game Filter & Search
         function filterGames(category, el) {
             document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
             el.classList.add('active');
@@ -2205,9 +2444,7 @@
             const resBox = document.getElementById('deposit-verify-result');
             resBox.style.display = 'block';
 
-            if (sms.length < 35) {
-                return showDepError("❌ Verification Failed: Invalid or incomplete SMS message.");
-            }
+            if (sms.length < 35) return showDepError("❌ Verification Failed: Invalid or incomplete SMS message.");
 
             const lowerSms = sms.toLowerCase();
             if (selectedDep.method === 'Telebirr' && !lowerSms.includes('telebirr') && !lowerSms.includes('ethiotelecom')) {
@@ -2230,9 +2467,7 @@
             }
 
             const txMatch = sms.match(/\b([A-Z0-9]{8,16})\b/);
-            if (!txMatch) {
-                return showDepError("❌ Verification Failed: Valid Transaction ID not detected.");
-            }
+            if (!txMatch) return showDepError("❌ Verification Failed: Valid Transaction ID not detected.");
             const txId = txMatch[1];
 
             if (currentUser.usedTxIds.includes(txId)) {
@@ -2524,6 +2759,8 @@
 
         function handleGameAction() {
             const btn = document.getElementById('game-action-btn');
+            const activeGame = document.getElementById('active-game-title').innerText;
+
             if (!isFlying) {
                 const bet = parseFloat(document.getElementById('bet-amount-input').value);
                 if (!bet || bet < 5 || bet > currentUser.balance) {
@@ -2540,6 +2777,7 @@
                 if (appConfig.forcedCrash) {
                     crashPoint = appConfig.forcedCrash;
                     appConfig.forcedCrash = null;
+                    localStorage.removeItem('tg_forced_crash');
                 } else {
                     crashPoint = parseFloat((Math.random() * 4.5 + 1.15).toFixed(2));
                 }
@@ -2569,9 +2807,12 @@
             } else {
                 clearInterval(gameInterval);
                 isFlying = false;
-                const winAmount = currentBet * currentMultiplier;
+                const cashedMult = currentMultiplier;
+                const winAmount = currentBet * cashedMult;
                 currentUser.balance += winAmount;
                 refreshBalanceUI();
+                recordRealWin(activeGame, cashedMult, winAmount);
+
                 document.getElementById('game-multiplier').style.color = "#00e676";
                 document.getElementById('game-status-msg').innerText = `🎉 WON ${winAmount.toFixed(2)} ETB!`;
                 btn.innerText = "BET & FLY";
@@ -2580,7 +2821,7 @@
             }
         }
 
-        // ================= ADMIN PANEL CONTROLS =================
+        // ================= ADMIN PANEL CONTROLS (ALL PERSISTED) =================
         function openAdminTab(tabName, btnEl) {
             document.querySelectorAll('.admin-subpanel').forEach(p => p.classList.remove('active'));
             document.getElementById('admin-tab-' + tabName).classList.add('active');
@@ -2599,39 +2840,33 @@
             const cat = document.getElementById('admin-add-game-cat').value;
             if (!name) return notifyUser("Enter game name.", false);
             const key = name.toLowerCase();
-            if (document.querySelector(`.game-card[data-game-key="${key}"]`)) {
+            if (appConfig.gamesList.some(g => g.key === key)) {
                 return notifyUser("Game already exists.", false);
             }
-            const grid = document.getElementById('games-list-grid');
-            const card = document.createElement('div');
-            card.className = 'game-card';
-            card.setAttribute('data-game-key', key);
-            card.setAttribute('data-cat', cat);
-            card.setAttribute('data-name', key);
-            card.style.background = 'linear-gradient(180deg, #163d28 0%, var(--card-bg) 100%)';
-            card.onclick = () => openGame(name);
-            card.innerHTML = `
-                <img class="game-card-bg-img" src="" alt="${name}">
-                <div class="game-card-icon">🎮</div>
-                <div class="game-card-title">${name}</div>
-            `;
-            grid.appendChild(card);
+            appConfig.gamesList.push({
+                key,
+                name,
+                cat,
+                icon: '🎮',
+                bg: 'linear-gradient(180deg, #163d28 0%, var(--card-bg) 100%)'
+            });
+            safeSaveStorage('tg_games_list', JSON.stringify(appConfig.gamesList));
             document.getElementById('admin-add-game-name').value = '';
-            populateGameSelectDropdown();
-            notifyUser(`✅ ${name} added to games!`);
+            renderGamesGrid();
+            notifyUser(`✅ ${name} added and saved!`);
         }
 
         function adminDeleteSelectedGame() {
             const selectedName = document.getElementById('gc-select-game').value;
             const key = selectedName.toLowerCase();
-            const card = document.querySelector(`.game-card[data-game-key="${key}"]`);
-            if (card) {
-                card.remove();
-                delete appConfig.gameLogos[key];
-                safeSaveStorage('tg_game_logos', JSON.stringify(appConfig.gameLogos));
-                populateGameSelectDropdown();
-                notifyUser(`✅ ${selectedName} deleted!`);
-            }
+            appConfig.gamesList = appConfig.gamesList.filter(g => g.key !== key);
+            delete appConfig.gameLogos[key];
+            delete appConfig.gameInjectors[key];
+            safeSaveStorage('tg_games_list', JSON.stringify(appConfig.gamesList));
+            safeSaveStorage('tg_game_logos', JSON.stringify(appConfig.gameLogos));
+            safeSaveStorage('tg_game_injectors', JSON.stringify(appConfig.gameInjectors));
+            renderGamesGrid();
+            notifyUser(`✅ ${selectedName} deleted and saved!`);
         }
 
         function previewSingleGameLogo(input) {
@@ -2652,13 +2887,58 @@
             }
             appConfig.gameLogos[key] = pendingSingleGameLogoDataUrl;
             safeSaveStorage('tg_game_logos', JSON.stringify(appConfig.gameLogos));
-            applyLogoToSingleGame(key, pendingSingleGameLogoDataUrl);
 
             pendingSingleGameLogoDataUrl = '';
             document.getElementById('admin-game-logo-file').value = '';
             document.getElementById('single-game-logo-preview').style.display = 'none';
+            renderGamesGrid();
+            notifyUser(`✅ New logo applied and saved for "${gameName}"!`);
+        }
+
+        function applyGameInjector() {
+            const game = document.getElementById('gc-select-game').value;
+            const key = game.toLowerCase();
+            const code = document.getElementById('gc-injector-code').value.trim();
+            if (!code) return notifyUser("Paste injector code first.", false);
+
+            appConfig.gameInjectors[key] = code;
+            safeSaveStorage('tg_game_injectors', JSON.stringify(appConfig.gameInjectors));
+
+            // Clear input box while keeping injector saved in storage
+            document.getElementById('gc-injector-code').value = '';
             refreshSelectedGameLogoBadge();
-            notifyUser(`✅ New logo applied to "${gameName}"!`);
+            notifyUser(`✅ Injector saved in storage for ${game} & input cleared!`);
+        }
+
+        function previewArenaLogo(input) {
+            const file = input.files && input.files[0];
+            readImageFileToDataUrl(file, (dataUrl, fileName) => {
+                pendingArenaLogoDataUrl = dataUrl;
+                document.getElementById('arena-logo-preview-img').src = dataUrl;
+                document.getElementById('arena-logo-preview-status').innerText = `Ready: ${fileName}`;
+                document.getElementById('arena-logo-preview-box').style.display = 'flex';
+            });
+        }
+
+        function applyArenaGraphLogo() {
+            if (!pendingArenaLogoDataUrl) return notifyUser("Choose a logo for the 2x graph first.", false);
+            appConfig.arenaLogoUrl = pendingArenaLogoDataUrl;
+            safeSaveStorage('tg_arena_logo', pendingArenaLogoDataUrl);
+            pendingArenaLogoDataUrl = '';
+            document.getElementById('admin-arena-logo-file').value = '';
+            document.getElementById('arena-logo-preview-box').style.display = 'none';
+            syncAllLogosAndTheme();
+            notifyUser("✅ Logo added to 2x Graph Arena & saved!");
+        }
+
+        function deleteArenaGraphLogo() {
+            appConfig.arenaLogoUrl = '';
+            pendingArenaLogoDataUrl = '';
+            localStorage.removeItem('tg_arena_logo');
+            document.getElementById('admin-arena-logo-file').value = '';
+            document.getElementById('arena-logo-preview-box').style.display = 'none';
+            syncAllLogosAndTheme();
+            notifyUser("✅ 2x Graph Arena logo deleted!");
         }
 
         function previewEntryLogo(input) {
@@ -2677,7 +2957,7 @@
             }
             appConfig.entryLogoUrl = pendingEntryLogoDataUrl;
             safeSaveStorage('tg_entry_logo', pendingEntryLogoDataUrl);
-            syncAllLogosAndGames();
+            syncAllLogosAndTheme();
 
             pendingEntryLogoDataUrl = '';
             document.getElementById('admin-entry-logo-file').value = '';
@@ -2691,7 +2971,7 @@
             localStorage.removeItem('tg_entry_logo');
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
-            syncAllLogosAndGames();
+            syncAllLogosAndTheme();
             notifyUser("✅ Pre-entry splash logo deleted!");
         }
 
@@ -2710,9 +2990,8 @@
             const badgeText = document.getElementById('gc-new-logo').value.trim();
 
             if (newName) {
-                document.getElementById('app-title-text').innerText = newName;
-                document.getElementById('splash-brand-text').innerText = newName.toUpperCase();
-                document.title = newName;
+                appConfig.appName = newName;
+                safeSaveStorage('tg_app_name', newName);
             }
             if (pendingHeaderLogoDataUrl) {
                 appConfig.headerLogoUrl = pendingHeaderLogoDataUrl;
@@ -2721,12 +3000,13 @@
                 document.getElementById('admin-header-logo-file').value = '';
                 document.getElementById('header-logo-preview-box').style.display = 'none';
             } else if (badgeText) {
+                appConfig.badgeText = badgeText;
                 appConfig.headerLogoUrl = '';
+                safeSaveStorage('tg_badge_text', badgeText);
                 localStorage.removeItem('tg_header_logo');
-                document.getElementById('app-logo-badge').innerText = badgeText;
             }
-            syncAllLogosAndGames();
-            notifyUser("✅ Inside-app header updated!");
+            syncAllLogosAndTheme();
+            notifyUser("✅ Inside-app header updated and saved!");
         }
 
         function deleteHeaderLogo() {
@@ -2735,7 +3015,7 @@
             localStorage.removeItem('tg_header_logo');
             document.getElementById('admin-header-logo-file').value = '';
             document.getElementById('header-logo-preview-box').style.display = 'none';
-            syncAllLogosAndGames();
+            syncAllLogosAndTheme();
             notifyUser("✅ Inside-app header logo deleted!");
         }
 
@@ -2752,7 +3032,7 @@
             safeSaveStorage('tg_shamo_amount', String(amt));
             safeSaveStorage('tg_shamo_minutes', String(mins));
             document.getElementById('shamo-reward-label').innerText = `+${amt} ETB`;
-            notifyUser(`✅ Shamo set: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
+            notifyUser(`✅ Shamo saved: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
         }
 
         function addSubAdminWithPermissions() {
@@ -2825,7 +3105,7 @@
             pendingBankLogoDataUrl = '';
             document.getElementById('admin-bank-logo-file').value = '';
             document.getElementById('bank-logo-preview-box').style.display = 'none';
-            notifyUser(`✅ ${targetBank.toUpperCase()} logo updated across Deposit & Withdraw!`);
+            notifyUser(`✅ ${targetBank.toUpperCase()} logo updated and saved!`);
         }
 
         function sendAdminBroadcast() {
@@ -2834,21 +3114,10 @@
             const photo = document.getElementById('bc-photo-url').value.trim();
             if (!msg) return notifyUser("Write a message first.", false);
 
-            const banner = document.getElementById('live-broadcast-banner');
-            const textEl = document.getElementById('live-broadcast-text');
-            const imgEl = document.getElementById('live-broadcast-img');
-
-            banner.style.display = 'block';
-            textEl.innerText = msg;
-            textEl.style.color = color;
-
-            if (photo) {
-                imgEl.src = photo;
-                imgEl.style.display = 'block';
-            } else {
-                imgEl.style.display = 'none';
-            }
-            notifyUser("✅ Broadcast published!");
+            appConfig.broadcast = { msg, color, photo };
+            safeSaveStorage('tg_broadcast_data', JSON.stringify(appConfig.broadcast));
+            restoreSavedBroadcast();
+            notifyUser("✅ Broadcast published and saved!");
         }
 
         function adminAdjustBalance(type) {
@@ -2869,25 +3138,20 @@
             notifyUser(`✅ Done: ${type === 'add' ? 'Added' : 'Deducted'} ${amt} ETB for User ${uid}`);
         }
 
-        function applyGameInjector() {
-            const game = document.getElementById('gc-select-game').value;
-            const code = document.getElementById('gc-injector-code').value.trim();
-            if (!code) return notifyUser("Paste injector code first.", false);
-            notifyUser(`✅ Injector code injected into ${game} successfully!`);
-        }
-
         function setForcedCrashMultiplier() {
             const mult = parseFloat(document.getElementById('admin-next-crash').value);
             if (!mult || mult < 1.01) return notifyUser("Enter a valid multiplier >= 1.01", false);
             appConfig.forcedCrash = mult;
+            safeSaveStorage('tg_forced_crash', String(mult));
             document.getElementById('crash-mode-display').innerText = `Locked @ ${mult}x`;
             notifyUser(`✅ Next Aviator round locked to crash at ${mult}x`);
         }
 
         function saveBonusSettings() {
             appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
-            document.getElementById('first-dep-banner-tag').innerText = `FAST KENO • +${appConfig.firstDepPercent}% FIRST DEPOSIT`;
-            notifyUser("✅ First deposit bonus percentage updated!");
+            safeSaveStorage('tg_first_dep_pct', String(appConfig.firstDepPercent));
+            syncAllLogosAndTheme();
+            notifyUser("✅ First deposit bonus percentage updated and saved!");
         }
 
         function addNewDepositMethod() {
@@ -2896,26 +3160,28 @@
             const holder = document.getElementById('new-dep-holder').value.trim();
             if (!bank || !acc || !holder) return notifyUser("Fill all bank details.", false);
 
-            const grid = document.getElementById('deposit-methods-grid');
-            const key = bank.toLowerCase();
-            grid.innerHTML += `
-                <div class="bank-option" data-bank-key="${key}" onclick="selectDepositMethod('${bank}', '${acc}', '${holder}', this)">
-                    <div class="bank-logo-box logo-awash">${bank.substring(0,2).toUpperCase()}</div>
-                    <div>
-                        <div style="font-weight:700; font-size:0.88rem;">${bank}</div>
-                        <div style="font-size:0.68rem; color:var(--text-muted);">${acc} • ${holder}</div>
-                    </div>
-                </div>`;
-            notifyUser(`✅ ${bank} added to Deposit Methods!`);
+            appConfig.depBanksList.push({
+                method: bank,
+                account: acc,
+                holder,
+                logoClass: 'logo-awash',
+                badge: bank.substring(0, 2).toUpperCase(),
+                selected: false
+            });
+            safeSaveStorage('tg_dep_banks_list', JSON.stringify(appConfig.depBanksList));
+            renderDepositBanksGrid();
+            notifyUser(`✅ ${bank} added and saved!`);
         }
 
         function removeDepositMethodByName() {
             const bank = document.getElementById('new-dep-bank').value.trim().toLowerCase();
             if (!bank) return notifyUser("Enter bank name to remove.", false);
-            const target = document.querySelector(`#deposit-methods-grid .bank-option[data-bank-key="${bank}"]`);
-            if (target) {
-                target.remove();
-                notifyUser(`✅ ${bank.toUpperCase()} removed!`);
+            const beforeLen = appConfig.depBanksList.length;
+            appConfig.depBanksList = appConfig.depBanksList.filter(b => b.method.toLowerCase() !== bank);
+            if (appConfig.depBanksList.length < beforeLen) {
+                safeSaveStorage('tg_dep_banks_list', JSON.stringify(appConfig.depBanksList));
+                renderDepositBanksGrid();
+                notifyUser(`✅ ${bank.toUpperCase()} removed and saved!`);
             } else {
                 notifyUser("❌ Bank method not found.", false);
             }
@@ -2923,8 +3189,10 @@
 
         function changeCasinoColor() {
             const color = document.getElementById('casino-bg-picker').value;
-            document.body.style.backgroundColor = color;
-            notifyUser("✅ Casino arena color updated!");
+            appConfig.arenaColor = color;
+            safeSaveStorage('tg_arena_color', color);
+            syncAllLogosAndTheme();
+            notifyUser("✅ Casino arena color updated and saved!");
         }
 
         function redeemPromoPrompt() {
