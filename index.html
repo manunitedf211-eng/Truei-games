@@ -609,6 +609,24 @@
             color: var(--success);
         }
 
+        .logo-preview-chip {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface-1);
+            border: 1px solid rgba(23, 212, 102, 0.35);
+            border-radius: 10px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+        }
+
+        .logo-preview-chip img {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
         /* Pending / Transaction Modal */
         #tx-status-modal {
             display: none;
@@ -1460,9 +1478,9 @@
                 Individual Game Logo (Full-Bleed Edge-to-Edge Cover):
             </label>
             <input type="file" id="admin-game-logo-file" accept="image/*" class="form-input" onchange="previewSingleGameLogo(this)">
-            <div id="single-game-logo-preview" style="display:none; align-items:center; gap:10px; margin-bottom:10px; background:var(--surface-1); padding:8px; border-radius:10px;">
-                <img id="single-game-logo-img" src="" style="width:46px; height:46px; border-radius:8px; object-fit:cover;">
-                <span style="font-size:0.76rem; color:var(--primary); font-weight:700;">Ready for selected game only</span>
+            <div id="single-game-logo-preview" class="logo-preview-chip">
+                <img id="single-game-logo-img" src="" alt="">
+                <span id="single-game-logo-status" style="font-size:0.76rem; color:var(--primary); font-weight:700;">New image ready</span>
             </div>
             <button class="btn-primary" style="margin-bottom:16px;" onclick="applySingleGameLogo()">Apply Logo to Selected Game Only</button>
 
@@ -1513,6 +1531,10 @@
         <div id="admin-tab-theme" class="admin-subpanel">
             <h4 style="margin-bottom:8px;"><i class="fa-solid fa-hourglass-start" style="color:var(--primary);"></i> Entry Splash Logo (Before Entering App)</h4>
             <input type="file" id="admin-entry-logo-file" accept="image/*" class="form-input" onchange="previewEntryLogo(this)">
+            <div id="entry-logo-preview-box" class="logo-preview-chip">
+                <img id="entry-logo-preview-img" src="" alt="">
+                <span id="entry-logo-preview-status" style="font-size:0.76rem; color:var(--primary); font-weight:700;">New entry logo ready</span>
+            </div>
             <div style="display:flex; gap:8px; margin-bottom:16px;">
                 <button class="btn-primary" onclick="applyEntrySplashLogo()">Set Entry Logo</button>
                 <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="deleteEntrySplashLogo()">Delete</button>
@@ -1522,6 +1544,10 @@
             <input type="text" id="gc-new-name" class="form-input" placeholder="App Name (e.g. True Games)">
             <input type="text" id="gc-new-logo" class="form-input" placeholder="Badge Text (e.g. TG)">
             <input type="file" id="admin-header-logo-file" accept="image/*" class="form-input" onchange="previewHeaderLogo(this)">
+            <div id="header-logo-preview-box" class="logo-preview-chip">
+                <img id="header-logo-preview-img" src="" alt="">
+                <span id="header-logo-preview-status" style="font-size:0.76rem; color:var(--primary); font-weight:700;">New header logo ready</span>
+            </div>
             <div style="display:flex; gap:8px; margin-bottom:16px;">
                 <button class="btn-primary" onclick="saveHeaderLogoOrName()">Save / Edit Header</button>
                 <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="deleteHeaderLogo()">Delete Logo</button>
@@ -1539,7 +1565,13 @@
                 <option value="abay">Abay</option>
             </select>
             <input type="file" id="admin-bank-logo-file" accept="image/*" class="form-input" onchange="previewBankLogo(this)">
+            <div id="bank-logo-preview-box" class="logo-preview-chip">
+                <img id="bank-logo-preview-img" src="" alt="">
+                <span id="bank-logo-preview-status" style="font-size:0.76rem; color:var(--primary); font-weight:700;">New bank logo ready</span>
+            </div>
             <button class="btn-primary" style="margin-bottom:14px;" onclick="applyBankLogoFromGallery()">Apply Bank Logo Everywhere</button>
+
+            <div id="admin-logo-feedback" class="alert-msg" style="margin-bottom:12px;"></div>
 
             <h4 style="margin-bottom:8px;">Casino Arena Color</h4>
             <input type="color" id="casino-bg-picker" value="#060907" style="width:100%; height:45px; border:none; border-radius:10px; margin-bottom:10px;">
@@ -1718,13 +1750,32 @@
         let depositTimerInterval = null;
         let leftMiniAppWhilePending = localStorage.getItem('tg_left_while_pending') === 'true';
 
-        let pendingEntryLogoDataUrl = appConfig.entryLogoUrl;
-        let pendingHeaderLogoDataUrl = appConfig.headerLogoUrl;
+        let pendingEntryLogoDataUrl = '';
+        let pendingHeaderLogoDataUrl = '';
         let pendingSingleGameLogoDataUrl = '';
         let pendingBankLogoDataUrl = '';
         let selectedDep = { method: 'Telebirr', account: '0905295422', name: 'Amanuel', amount: 100 };
         let selectedWdBanks = ['Telebirr'];
         let modalMode = null;
+
+        function showLogoFeedback(msg, isSuccess = true) {
+            const box = document.getElementById('admin-logo-feedback');
+            if (!box) return;
+            box.style.display = 'block';
+            box.className = `alert-msg ${isSuccess ? 'alert-success' : 'alert-error'}`;
+            box.innerText = msg;
+        }
+
+        function readImageFileToDataUrl(file, onLoaded) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                if (evt.target && typeof evt.target.result === 'string') {
+                    onLoaded(evt.target.result, file.name);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
 
         function hasAdminAccess(uid) {
             if (OWNER_IDS.includes(Number(uid))) return true;
@@ -1770,6 +1821,7 @@
                 splashImg.src = appConfig.entryLogoUrl;
                 splashImg.style.display = 'inline-block';
             } else {
+                splashImg.src = '';
                 splashImg.style.display = 'none';
             }
 
@@ -1777,7 +1829,8 @@
             if (appConfig.headerLogoUrl) {
                 headerBadge.innerHTML = `<img src="${appConfig.headerLogoUrl}" alt="Header Logo">`;
             } else {
-                headerBadge.innerText = 'TG';
+                const customText = document.getElementById('gc-new-logo')?.value.trim();
+                headerBadge.innerText = customText || 'TG';
             }
 
             Object.keys(appConfig.gameLogos).forEach(gk => {
@@ -2732,56 +2785,70 @@
 
         function previewSingleGameLogo(input) {
             const file = input.files && input.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                pendingSingleGameLogoDataUrl = e.target.result;
-                document.getElementById('single-game-logo-img').src = pendingSingleGameLogoDataUrl;
+            readImageFileToDataUrl(file, (dataUrl, fileName) => {
+                pendingSingleGameLogoDataUrl = dataUrl;
+                document.getElementById('single-game-logo-img').src = dataUrl;
+                document.getElementById('single-game-logo-status').innerText = `Ready: ${fileName}`;
                 document.getElementById('single-game-logo-preview').style.display = 'flex';
-            };
-            reader.readAsDataURL(file);
+            });
         }
 
         function applySingleGameLogo() {
             const gameName = document.getElementById('gc-select-game').value;
             const key = gameName.toLowerCase();
-            if (!pendingSingleGameLogoDataUrl) return alert("Choose a logo image for this game first.");
+            if (!pendingSingleGameLogoDataUrl) return alert("Choose a new logo image for this game first.");
             appConfig.gameLogos[key] = pendingSingleGameLogoDataUrl;
             localStorage.setItem('tg_game_logos', JSON.stringify(appConfig.gameLogos));
             applyLogoToSingleGame(key, pendingSingleGameLogoDataUrl);
-            alert(`✅ Logo applied ONLY to ${gameName}!`);
+
+            pendingSingleGameLogoDataUrl = '';
+            document.getElementById('admin-game-logo-file').value = '';
+            document.getElementById('single-game-logo-preview').style.display = 'none';
+            alert(`✅ New logo applied to ${gameName}!`);
         }
 
         function previewEntryLogo(input) {
             const file = input.files && input.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => { pendingEntryLogoDataUrl = e.target.result; };
-            reader.readAsDataURL(file);
+            readImageFileToDataUrl(file, (dataUrl, fileName) => {
+                pendingEntryLogoDataUrl = dataUrl;
+                document.getElementById('entry-logo-preview-img').src = dataUrl;
+                document.getElementById('entry-logo-preview-status').innerText = `Ready: ${fileName}`;
+                document.getElementById('entry-logo-preview-box').style.display = 'flex';
+            });
         }
 
         function applyEntrySplashLogo() {
-            if (!pendingEntryLogoDataUrl) return alert("Choose an entry splash logo first.");
+            if (!pendingEntryLogoDataUrl) return alert("Choose a new entry splash logo first.");
             appConfig.entryLogoUrl = pendingEntryLogoDataUrl;
             localStorage.setItem('tg_entry_logo', pendingEntryLogoDataUrl);
             syncAllLogosAndGames();
-            alert("✅ Pre-entry splash logo updated!");
+
+            pendingEntryLogoDataUrl = '';
+            document.getElementById('admin-entry-logo-file').value = '';
+            document.getElementById('entry-logo-preview-box').style.display = 'none';
+            showLogoFeedback("✅ Entry splash logo updated and saved!");
+            alert("✅ Entry splash logo updated!");
         }
 
         function deleteEntrySplashLogo() {
             appConfig.entryLogoUrl = '';
             pendingEntryLogoDataUrl = '';
             localStorage.removeItem('tg_entry_logo');
+            document.getElementById('admin-entry-logo-file').value = '';
+            document.getElementById('entry-logo-preview-box').style.display = 'none';
             syncAllLogosAndGames();
+            showLogoFeedback("✅ Entry splash logo deleted.");
             alert("✅ Pre-entry splash logo deleted!");
         }
 
         function previewHeaderLogo(input) {
             const file = input.files && input.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => { pendingHeaderLogoDataUrl = e.target.result; };
-            reader.readAsDataURL(file);
+            readImageFileToDataUrl(file, (dataUrl, fileName) => {
+                pendingHeaderLogoDataUrl = dataUrl;
+                document.getElementById('header-logo-preview-img').src = dataUrl;
+                document.getElementById('header-logo-preview-status').innerText = `Ready: ${fileName}`;
+                document.getElementById('header-logo-preview-box').style.display = 'flex';
+            });
         }
 
         function saveHeaderLogoOrName() {
@@ -2796,12 +2863,16 @@
             if (pendingHeaderLogoDataUrl) {
                 appConfig.headerLogoUrl = pendingHeaderLogoDataUrl;
                 localStorage.setItem('tg_header_logo', pendingHeaderLogoDataUrl);
-                syncAllLogosAndGames();
+                pendingHeaderLogoDataUrl = '';
+                document.getElementById('admin-header-logo-file').value = '';
+                document.getElementById('header-logo-preview-box').style.display = 'none';
             } else if (badgeText) {
                 appConfig.headerLogoUrl = '';
                 localStorage.removeItem('tg_header_logo');
                 document.getElementById('app-logo-badge').innerText = badgeText;
             }
+            syncAllLogosAndGames();
+            showLogoFeedback("✅ Inside-app header logo & title updated!");
             alert("✅ Inside-app header updated!");
         }
 
@@ -2809,7 +2880,10 @@
             appConfig.headerLogoUrl = '';
             pendingHeaderLogoDataUrl = '';
             localStorage.removeItem('tg_header_logo');
+            document.getElementById('admin-header-logo-file').value = '';
+            document.getElementById('header-logo-preview-box').style.display = 'none';
             syncAllLogosAndGames();
+            showLogoFeedback("✅ Inside-app header logo deleted.");
             alert("✅ Inside-app header logo deleted!");
         }
 
@@ -2883,18 +2957,23 @@
 
         function previewBankLogo(input) {
             const file = input.files && input.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                pendingBankLogoDataUrl = e.target.result;
-            };
-            reader.readAsDataURL(file);
+            readImageFileToDataUrl(file, (dataUrl, fileName) => {
+                pendingBankLogoDataUrl = dataUrl;
+                document.getElementById('bank-logo-preview-img').src = dataUrl;
+                document.getElementById('bank-logo-preview-status').innerText = `Ready: ${fileName}`;
+                document.getElementById('bank-logo-preview-box').style.display = 'flex';
+            });
         }
 
         function applyBankLogoFromGallery() {
             const targetBank = document.getElementById('admin-bank-logo-target').value;
-            if (!pendingBankLogoDataUrl) return alert("Select a bank logo image from gallery first.");
+            if (!pendingBankLogoDataUrl) return alert("Select a new bank logo image from gallery first.");
             applyBankLogoEverywhere(targetBank, pendingBankLogoDataUrl);
+
+            pendingBankLogoDataUrl = '';
+            document.getElementById('admin-bank-logo-file').value = '';
+            document.getElementById('bank-logo-preview-box').style.display = 'none';
+            showLogoFeedback(`✅ ${targetBank.toUpperCase()} logo updated everywhere!`);
             alert(`✅ ${targetBank.toUpperCase()} logo updated across Deposit & Withdraw!`);
         }
 
