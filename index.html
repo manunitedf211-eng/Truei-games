@@ -82,29 +82,6 @@
             100% { transform: perspective(600px) rotateY(720deg) scale(1); opacity: 1; }
         }
 
-        /* Channel Force Join Modal */
-        #channel-gate {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(5, 8, 6, 0.96);
-            z-index: 8888;
-            padding: 25px;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-
-        .gate-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-subtle);
-            border-radius: 20px;
-            padding: 25px;
-            width: 100%;
-            max-width: 380px;
-        }
-
         /* APK Top Strip */
         .apk-strip {
             display: flex;
@@ -198,7 +175,7 @@
             cursor: pointer;
         }
 
-        /* Standalone Floating Pending Timer Pill (Only when user left mini app / switched tab; disappears on Cancel) */
+        /* Standalone Floating Pending Timer Pill */
         #floating-pending-pill {
             display: none;
             margin: 8px 14px 0;
@@ -923,26 +900,6 @@
         <p style="color:var(--text-muted); margin-top:16px; font-size:0.85rem;">Loading True Games Casino Arena...</p>
     </div>
 
-    <!-- Official Channel Force-Join Verification Gate -->
-    <div id="channel-gate">
-        <div class="gate-card">
-            <i class="fa-brands fa-telegram" style="font-size: 3.4rem; color: #29b6f6; margin-bottom: 12px;"></i>
-            <h2 style="margin-bottom: 8px;">Join Official Channel</h2>
-            <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 16px;">
-                ወደ True Games ለመግባት በመጀመሪያ ኦፊሴላዊ ቻናላችንን መቀላቀል (Join) አለብዎት። ቻናሉን ከለቀቁ (Unjoin) አፑ ይዘጋል።
-            </p>
-            <div id="channel-list-container" style="margin-bottom: 14px;">
-                <a href="https://t.me/true_games_official" target="_blank" class="btn-primary" style="display:block; text-decoration:none; margin-bottom:10px;">
-                    <i class="fa-solid fa-paper-plane"></i> Join @true_games_official
-                </a>
-            </div>
-            <button onclick="verifyChannelMembership()" class="btn-secondary" style="width:100%; border-color: var(--primary); color: var(--primary);">
-                <i class="fa-solid fa-circle-check"></i> Verify Membership
-            </button>
-            <div id="channel-verify-status" class="alert-msg"></div>
-        </div>
-    </div>
-
     <!-- Top APK Strip -->
     <div class="apk-strip">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -969,7 +926,7 @@
         </div>
     </div>
 
-    <!-- Standalone Floating Pending Timer Pill (Only when user left mini app or switched away; disappears when cancelled) -->
+    <!-- Standalone Floating Pending Timer Pill -->
     <div id="floating-pending-pill" onclick="openPendingModal()">
         <span>● Pending Deposit Timer: <strong id="pill-pending-timer">30:00</strong></span>
         <span style="text-decoration:underline;">Open</span>
@@ -1067,7 +1024,7 @@
         </div>
         <input type="text" id="game-search-input" class="form-input" placeholder="🔍 Find a Game..." oninput="searchGames()">
 
-        <!-- Games Grid (Each Game has its Own Individual Logo Support) -->
+        <!-- Games Grid -->
         <div class="games-grid" id="games-list-grid">
             <div class="game-card" data-game-key="aviator" data-cat="hot crash popular" data-name="aviator" style="background:linear-gradient(180deg, #5c121b 0%, var(--card-bg) 100%);" onclick="openGame('Aviator')">
                 <img class="game-card-bg-img" src="" alt="Aviator">
@@ -1171,8 +1128,8 @@
                     <i class="fa-solid fa-headset"></i>
                 </div>
                 <div>
-                    <div style="font-weight:800; font-size:0.9rem;">Support (ID: 8319043148)</div>
-                    <div style="font-size:0.72rem; color:var(--text-muted);">Tap to open direct Telegram chat</div>
+                    <div style="font-weight:800; font-size:0.9rem;">Support (@aman_orginall_1)</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted);">ID: 8319043148 • Tap to open direct Telegram chat</div>
                 </div>
             </div>
             <i class="fa-solid fa-arrow-right" style="color:var(--text-muted);"></i>
@@ -1415,7 +1372,7 @@
         <div class="deposit-box">
             <h4 style="margin-bottom:10px; font-size:0.85rem; color:var(--text-muted);">MY DEPOSITS & WITHDRAWALS</h4>
             <div id="profile-activity-list"></div>
-            <button class="btn-secondary" style="width:100%; margin-top:8px;" onclick="openSupport()"><i class="fa-solid fa-headset"></i> Support (8319043148)</button>
+            <button class="btn-secondary" style="width:100%; margin-top:8px;" onclick="openSupport()"><i class="fa-solid fa-headset"></i> Support (@aman_orginall_1)</button>
         </div>
     </div>
 
@@ -1549,11 +1506,7 @@
 
             <h4 style="margin-bottom:8px;">First Deposit Bonus (%)</h4>
             <input type="number" id="admin-first-dep-bonus" class="form-input" value="25">
-            <button class="btn-secondary" style="width:100%; margin-bottom:14px;" onclick="saveBonusSettings()">Update Deposit Bonus</button>
-
-            <h4 style="margin-bottom:8px;">Add Mandatory Channel</h4>
-            <input type="text" id="admin-new-channel" class="form-input" placeholder="https://t.me/your_channel">
-            <button class="btn-secondary" style="width:100%;" onclick="addMandatoryChannel()">+ Add Channel</button>
+            <button class="btn-secondary" style="width:100%;" onclick="saveBonusSettings()">Update Deposit Bonus</button>
         </div>
 
         <!-- 6. Pre-Entry Splash Logo, Inside-App Header Logo Add/Edit/Delete & Bank Logos -->
@@ -1696,11 +1649,10 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        // Owner IDs & Support ID (8319043148)
+        // Owner IDs & Support Target (@aman_orginall_1 / 8319043148)
         const OWNER_IDS = [8319043148, 8797798511];
+        const SUPPORT_USERNAME = "aman_orginall_1";
         const SUPPORT_ID = "8319043148";
-        const BOT_TOKEN = "9110388780:AAGgy6NnYg1po0C8g4YGWtEKyPEHOurOWBs";
-        const OFFICIAL_CHANNEL = "@true_games_official";
 
         // Web Audio Sound Effects for Spain Win & Loss
         function playGameSound(isWin) {
@@ -1913,7 +1865,6 @@
             const onDepositPage = document.getElementById('page-deposit').classList.contains('active') &&
                                   document.getElementById('deposit-step-2').style.display === 'block';
 
-            // Only show standalone floating timer when user left the mini app / is away from step 2
             if (depositTimerActive && depositTimerSec > 0 && (!onDepositPage || leftMiniAppWhilePending)) {
                 pill.style.display = 'flex';
                 pillTime.innerText = formatted;
@@ -1999,7 +1950,7 @@
             list.innerHTML = baseWelcomeHtml + dynamicHtml;
         }
 
-        // Initialize App
+        // Initialize App (Direct entry without channel join wall)
         window.onload = () => {
             document.getElementById('prof-name').innerText = currentUser.name;
             document.getElementById('prof-id').innerText = "ID: " + currentUser.id;
@@ -2025,7 +1976,6 @@
                 splash.style.opacity = '0';
                 setTimeout(() => {
                     splash.style.display = 'none';
-                    checkChannelMembershipOnEntry();
                 }, 500);
             }, 3000);
         };
@@ -2043,50 +1993,6 @@
             }, 1000);
         }
 
-        // Channel Membership Check
-        async function checkChannelMembershipOnEntry() {
-            const isVerified = await fetchTelegramMemberStatus(currentUser.id);
-            if (!isVerified) {
-                document.getElementById('channel-gate').style.display = 'flex';
-            } else {
-                document.getElementById('channel-gate').style.display = 'none';
-            }
-        }
-
-        async function verifyChannelMembership() {
-            const statusBox = document.getElementById('channel-verify-status');
-            statusBox.style.display = 'block';
-            statusBox.className = 'alert-msg';
-            statusBox.style.color = '#fff';
-            statusBox.innerText = 'Checking membership...';
-
-            const isMember = await fetchTelegramMemberStatus(currentUser.id);
-            if (isMember) {
-                statusBox.className = 'alert-msg alert-success';
-                statusBox.innerHTML = '✅ Successful! Welcome to True Games.';
-                setTimeout(() => {
-                    document.getElementById('channel-gate').style.display = 'none';
-                }, 1000);
-            } else {
-                statusBox.className = 'alert-msg alert-error';
-                statusBox.innerHTML = '❌ You have not joined @true_games_official yet! Please join first.';
-            }
-        }
-
-        async function fetchTelegramMemberStatus(userId) {
-            try {
-                const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${OFFICIAL_CHANNEL}&user_id=${userId}`);
-                const data = await res.json();
-                if (data.ok) {
-                    const status = data.result.status;
-                    return ['member', 'administrator', 'creator'].includes(status);
-                }
-                return false;
-            } catch (e) {
-                return false;
-            }
-        }
-
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "hidden" && depositTimerActive && depositTimerSec > 0) {
                 leftMiniAppWhilePending = true;
@@ -2094,7 +2000,6 @@
                 updateDepositTimerUI();
             } else if (document.visibilityState === "visible") {
                 updateDepositTimerUI();
-                checkChannelMembershipOnEntry();
             }
         });
 
@@ -2220,12 +2125,13 @@
             document.getElementById('shamo-code-input').value = '';
         }
 
-        // Support Direct to 8319043148
+        // Support Direct to @aman_orginall_1
         function openSupport() {
+            const url = `https://t.me/${SUPPORT_USERNAME}`;
             try {
-                tg.openTelegramLink(`https://t.me/${SUPPORT_ID}`);
+                tg.openTelegramLink(url);
             } catch (e) {
-                window.open(`https://t.me/${SUPPORT_ID}`, '_blank');
+                window.open(url, '_blank');
             }
         }
 
@@ -3052,14 +2958,6 @@
             appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
             document.getElementById('first-dep-banner-tag').innerText = `FAST KENO • +${appConfig.firstDepPercent}% FIRST DEPOSIT`;
             alert("✅ First deposit bonus percentage updated!");
-        }
-
-        function addMandatoryChannel() {
-            const ch = document.getElementById('admin-new-channel').value.trim();
-            if (!ch) return;
-            const container = document.getElementById('channel-list-container');
-            container.innerHTML += `<a href="${ch}" target="_blank" class="btn-primary" style="display:block; text-decoration:none; margin-bottom:10px;">Join ${ch}</a>`;
-            alert("✅ Channel added to join gate!");
         }
 
         function addNewDepositMethod() {
