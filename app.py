@@ -1,132 +1,160 @@
 import json
 import os
-import sqlite3
-from flask import Flask, jsonify, render_template, request
+import threading
+from flask import Flask, jsonify, request
+from flask_cors import CORS
 
-app = Flask(__name__, template_folder=".")
+app = Flask(__name__)
+CORS(app)
 
-DATA_DIR = os.environ.get("DATA_DIR", ".")
-os.makedirs(DATA_DIR, exist_ok=True)
-DB_PATH = os.path.join(DATA_DIR, "true_games.db")
-
-
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+DB_FILE = os.environ.get("TRUE_GAMES_DB_FILE", "true_games_db.json")
+db_lock = threading.Lock()
 
 
-def init_db():
-    with get_db() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS admin_state (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                state_json TEXT NOT NULL
-            )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                user_id TEXT PRIMARY KEY,
-                name TEXT NOT NULL,
-                balance REAL NOT NULL DEFAULT 10.0,
-                first_deposit_done INTEGER NOT NULL DEFAULT 0,
-                used_tx_json TEXT NOT NULL DEFAULT '[]',
-                shamo_last_claim_ts INTEGER NOT NULL DEFAULT 0,
-                activities_json TEXT NOT NULL DEFAULT '[]'
-            )
-            """
-        )
-        row = conn.execute("SELECT id FROM admin_state WHERE id = 1").fetchone()
-        if not row:
-            conn.execute(
-                "INSERT INTO admin_state (id, state_json) VALUES (1, ?)",
-                (json.dumps({}),),
-            )
-        conn.commit()
+def default_db():
+    return {
+        "admin_state": {},
+        "users": {}
+    }
 
 
-init_db()
+def load_db():
+    with db_lock:
+        if not os.path.exists(DB_FILE):
+            data = default_db()
+            save_db_unlocked(data)
+            return data
+        try:
+            with open(DB_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return default_db()
+            if not isinstance(data.get("admin_state"), dict):
+                data["admin_state"] = {}
+            if not isinstance(data.get("users"), dict):
+                data["users"] = {}
+            return data
+        except Exception:
+            return default_db()
 
 
-@app.route("/")
+def save_db_unlocked(data):
+    tmp_file = f"{DB_FILE}.tmp"
+    with open(tmp_file, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_file, DB_FILE)
+
+
+def save_db(data):
+    with db_lock:
+        save_db_unlocked(data)
+
+
+@app.route("/", methods=["GET"])
 def home():
-    return render_template("index.html")
-
-
-@app.route("/api/health")
-def health():
-    return jsonify({"ok": True})
+    db = load_db()
+    return jsonify({
+        "ok": True,
+        "service": "True Games Backend",
+        "users_count": len(db.get("users", {})),
+        "has_admin_state": bool(db.get("admin_state"))
+    })
 
 
 @app.route("/api/admin-state", methods=["GET", "POST"])
 def admin_state():
-    with get_db() as conn:
-        if request.method == "GET":
-            row = conn.execute("SELECT state_json FROM admin_state WHERE id = 1").fetchone()
-            return jsonify({"ok": True, "state": json.loads(row["state_json"])})
+    db = load_db()
+    if request.method == "GET":
+        return jsonify({
+            "ok": True,
+            "state": db.get("admin_state", {})
+        })
 
-        payload = request.get_json(silent=True) or {}
-        state_obj = payload.get("state", payload)
-        conn.execute(
-            "UPDATE admin_state SET state_json = ? WHERE id = 1",
-            (json.dumps(state_obj),),
-        )
-        conn.commit()
-        return jsonify({"ok": True})
+    payload = request.get_json(silent=True) or {}
+    new_state = payload.get("state") if isinstance(payload.get("state"), dict) else payload
+    if isinstance(new_state, dict) and len(new_state) > 0:
+        current_state = db.get("admin_state", {})
+        current_state.update(new_state)
+        db["admin_state"] = current_state
+        save_db(db)
+
+    return jsonify({
+        "ok": True,
+        "state": db.get("admin_state", {})
+    })
 
 
 @app.route("/api/user/<user_id>", methods=["GET", "POST"])
-def user_data(user_id):
-    uid = str(user_id).strip()
-    with get_db() as conn:
-        if request.method == "GET":
-            row = conn.execute("SELECT * FROM users WHERE user_id = ?", (uid,)).fetchone()
-            if not row:
-                return jsonify({"ok": True, "user": None})
-            return jsonify(
-                {
-                    "ok": True,
-                    "user": {
-                        "id": row["user_id"],
-                        "name": row["name"],
-                        "balance": float(row["balance"]),
-                        "firstDepositDone": bool(row["first_deposit_done"]),
-                        "usedTxIds": json.loads(row["used_tx_json"]),
-                        "shamoLastClaimTs": int(row["shamo_last_claim_ts"]),
-                        "activities": json.loads(row["activities_json"]),
-                    },
-                }
-            )
+def user_record(user_id):
+    uid_str = str(user_id).strip()
+    db = load_db()
+    users = db.get("users", {})
 
-        data = request.get_json(silent=True) or {}
-        name = str(data.get("name", "Player"))
-        balance = float(data.get("balance", 10.0))
-        first_dep = 1 if data.get("firstDepositDone") else 0
-        used_tx_json = json.dumps(data.get("usedTxIds", []))
-        shamo_ts = int(data.get("shamoLastClaimTs", 0))
-        activities_json = json.dumps(data.get("activities", []))
+    if request.method == "GET":
+        existing = users.get(uid_str)
+        if not existing:
+            existing = {
+                "id": uid_str,
+                "name": f"Player_{uid_str[-4:]}" if len(uid_str) >= 4 else f"Player_{uid_str}",
+                "balance": 10.0,
+                "firstDepositDone": False,
+                "usedTxIds": [],
+                "shamoLastClaimTs": 0,
+                "activities": []
+            }
+            users[uid_str] = existing
+            db["users"] = users
+            save_db(db)
+        return jsonify({"ok": True, "user": existing})
 
-        conn.execute(
-            """
-            INSERT INTO users (
-                user_id, name, balance, first_deposit_done,
-                used_tx_json, shamo_last_claim_ts, activities_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(user_id) DO UPDATE SET
-                name = excluded.name,
-                balance = excluded.balance,
-                first_deposit_done = excluded.first_deposit_done,
-                used_tx_json = excluded.used_tx_json,
-                shamo_last_claim_ts = excluded.shamo_last_claim_ts,
-                activities_json = excluded.activities_json
-            """,
-            (uid, name, balance, first_dep, used_tx_json, shamo_ts, activities_json),
-        )
-        conn.commit()
-        return jsonify({"ok": True})
+    payload = request.get_json(silent=True) or {}
+    existing = users.get(uid_str, {
+        "id": uid_str,
+        "name": f"Player_{uid_str[-4:]}" if len(uid_str) >= 4 else f"Player_{uid_str}",
+        "balance": 10.0,
+        "firstDepositDone": False,
+        "usedTxIds": [],
+        "shamoLastClaimTs": 0,
+        "activities": []
+    })
+
+    if "name" in payload and payload["name"]:
+        existing["name"] = str(payload["name"])
+    if "balance" in payload and payload["balance"] is not None:
+        try:
+            existing["balance"] = float(payload["balance"])
+        except (ValueError, TypeError):
+            pass
+    if "firstDepositDone" in payload:
+        existing["firstDepositDone"] = bool(payload["firstDepositDone"])
+    if "usedTxIds" in payload and isinstance(payload["usedTxIds"], list):
+        existing["usedTxIds"] = payload["usedTxIds"]
+    if "shamoLastClaimTs" in payload and payload["shamoLastClaimTs"] is not None:
+        try:
+            existing["shamoLastClaimTs"] = int(payload["shamoLastClaimTs"])
+        except (ValueError, TypeError):
+            pass
+    if "activities" in payload and isinstance(payload["activities"], list):
+        existing["activities"] = payload["activities"]
+
+    existing["id"] = uid_str
+    users[uid_str] = existing
+    db["users"] = users
+    save_db(db)
+
+    return jsonify({"ok": True, "user": existing})
+
+
+@app.route("/api/users", methods=["GET"])
+def list_users():
+    db = load_db()
+    users_dict = db.get("users", {})
+    users_list = list(users_dict.values())
+    return jsonify({
+        "ok": True,
+        "count": len(users_list),
+        "users": users_list
+    })
 
 
 if __name__ == "__main__":
