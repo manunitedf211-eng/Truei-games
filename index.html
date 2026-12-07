@@ -1376,13 +1376,13 @@
 
         <div id="admin-tab-statics" class="admin-subpanel">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h4>Real Statics & Balance Control</h4>
+                <h4>Statics & Balance Control</h4>
                 <button class="btn-secondary" style="padding:6px 10px; font-size:0.74rem;" onclick="loadRealUsersStatics()">
                     <i class="fa-solid fa-rotate"></i> Refresh Users
                 </button>
             </div>
             <div class="copy-box" style="border-style:solid;">
-                <span>Real Registered Users:</span>
+                <span>Registered Users:</span>
                 <strong id="stat-total-users" style="color:var(--primary);">0</strong>
             </div>
             <div class="copy-box" style="border-style:solid;">
@@ -1610,8 +1610,10 @@
         const SERVER_BASE_URL = "https://truei-games.onrender.com";
         const OWNER_IDS = [8319043148, 8797798511];
         const SUPPORT_USERNAME = "aman_orginall_1";
+        const SHARED_ADMIN_KEY = "tg_shared_admin_config_v4";
+        const SHARED_USERS_KEY = "tg_shared_users_registry_v4";
 
-        let serverAdminStateCache = null;
+        let serverAvailable = false;
 
         function notifyUser(msg, isSuccess = true) {
             const banner = document.getElementById('admin-status-banner');
@@ -1653,7 +1655,7 @@
                 if (idbInstance) return resolve(idbInstance);
                 if (!window.indexedDB) return resolve(null);
                 try {
-                    const req = indexedDB.open('TrueGamesPersistentDB_V3', 1);
+                    const req = indexedDB.open('TrueGamesPersistentDB_V4', 1);
                     req.onupgradeneeded = (e) => {
                         const db = e.target.result;
                         if (!db.objectStoreNames.contains('kv')) {
@@ -1819,6 +1821,7 @@
         };
 
         let appConfig = {
+            updatedAt: 0,
             appName: readSyncStorage('tg_v3_app_name', 'True Games'),
             badgeText: readSyncStorage('tg_v3_badge_text', 'TG'),
             arenaColor: readSyncStorage('tg_v3_arena_color', '#060907'),
@@ -1842,8 +1845,33 @@
             shamoMinutes: parseInt(readSyncStorage('tg_v3_shamo_minutes', '1440'), 10) || 1440
         };
 
+        function readLocalUsersMap() {
+            const raw = safeJsonParse(readSyncStorage(SHARED_USERS_KEY, '{}'), {});
+            return (raw && typeof raw === 'object') ? raw : {};
+        }
+
+        function saveCurrentUserToLocalRegistry() {
+            const usersMap = readLocalUsersMap();
+            const uidKey = String(currentUser.id);
+            const prev = usersMap[uidKey] || {};
+            usersMap[uidKey] = {
+                ...prev,
+                id: uidKey,
+                name: currentUser.name,
+                balance: Number(currentUser.balance || 0),
+                firstDepositDone: Boolean(currentUser.firstDepositDone),
+                usedTxIds: currentUser.usedTxIds || [],
+                shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
+                activities: currentUser.profileActivities || [],
+                lastSeen: Date.now()
+            };
+            safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(usersMap));
+            return usersMap;
+        }
+
         function buildSharedAdminStateObject() {
             return {
+                updatedAt: appConfig.updatedAt || Date.now(),
                 appName: appConfig.appName,
                 badgeText: appConfig.badgeText,
                 arenaColor: appConfig.arenaColor,
@@ -1870,9 +1898,15 @@
 
         function applySharedAdminState(stateObj) {
             if (!stateObj || typeof stateObj !== 'object' || Object.keys(stateObj).length === 0) return false;
+            const incomingTs = Number(stateObj.updatedAt || 0);
+            const currentTs = Number(appConfig.updatedAt || 0);
+            if (incomingTs > 0 && currentTs > 0 && incomingTs < currentTs) {
+                return false;
+            }
             appConfig = {
                 ...appConfig,
                 ...stateObj,
+                updatedAt: incomingTs || currentTs || Date.now(),
                 arenaLogos: Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : appConfig.arenaLogos,
                 gameLogos: (stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : appConfig.gameLogos,
                 gameInjectors: (stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : appConfig.gameInjectors,
@@ -1887,34 +1921,62 @@
         }
 
         async function pushAdminStateToServer() {
+            appConfig.updatedAt = Date.now();
             const payloadObj = buildSharedAdminStateObject();
-            serverAdminStateCache = payloadObj;
+            safeSaveStorage(SHARED_ADMIN_KEY, JSON.stringify(payloadObj));
+            await writeToIDB(SHARED_ADMIN_KEY, JSON.stringify(payloadObj));
+
             try {
-                await fetch(`${SERVER_BASE_URL}/api/admin-state`, {
+                const res = await fetch(`${SERVER_BASE_URL}/api/admin-state`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ state: payloadObj })
                 });
+                if (res.ok) {
+                    serverAvailable = true;
+                }
             } catch (e) {}
         }
 
         async function pullAdminStateFromServer() {
+            const dbSharedRaw = await readFromIDB(SHARED_ADMIN_KEY);
+            const syncSharedRaw = readSyncStorage(SHARED_ADMIN_KEY, null);
+            const dbShared = safeJsonParse(dbSharedRaw, null);
+            const syncShared = safeJsonParse(syncSharedRaw, null);
+            const bestLocalShared = (dbShared && syncShared)
+                ? ((Number(dbShared.updatedAt || 0) >= Number(syncShared.updatedAt || 0)) ? dbShared : syncShared)
+                : (dbShared || syncShared);
+
+            if (bestLocalShared) {
+                applySharedAdminState(bestLocalShared);
+            }
+
             try {
                 const res = await fetch(`${SERVER_BASE_URL}/api/admin-state`, { cache: "no-store" });
                 if (!res.ok) return false;
                 const data = await res.json();
+                serverAvailable = true;
                 if (data && data.ok && data.state && Object.keys(data.state).length > 0) {
-                    serverAdminStateCache = data.state;
-                    applySharedAdminState(data.state);
+                    const srvTs = Number(data.state.updatedAt || 0);
+                    const locTs = Number(bestLocalShared?.updatedAt || 0);
+                    if (locTs > srvTs && bestLocalShared) {
+                        applySharedAdminState(bestLocalShared);
+                        await pushAdminStateToServer();
+                    } else {
+                        applySharedAdminState(data.state);
+                    }
                     return true;
+                } else if (bestLocalShared) {
+                    await pushAdminStateToServer();
                 }
             } catch (e) {}
             return false;
         }
 
         async function pushCurrentUserToServer() {
+            saveCurrentUserToLocalRegistry();
             try {
-                await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, {
+                const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -1926,14 +1988,22 @@
                         activities: currentUser.profileActivities || []
                     })
                 });
+                if (res.ok) serverAvailable = true;
             } catch (e) {}
         }
 
         async function pullCurrentUserFromServer() {
+            const usersMap = readLocalUsersMap();
+            const localRec = usersMap[String(currentUser.id)];
+            if (localRec && typeof localRec.balance === 'number') {
+                currentUser.balance = localRec.balance;
+            }
+
             try {
                 const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, { cache: "no-store" });
                 if (!res.ok) return false;
                 const data = await res.json();
+                serverAvailable = true;
                 if (data && data.ok && data.user) {
                     const srv = data.user;
                     currentUser.name = srv.name || currentUser.name;
@@ -1952,6 +2022,7 @@
                     if (Array.isArray(srv.activities)) {
                         currentUser.profileActivities = srv.activities;
                     }
+                    saveCurrentUserToLocalRegistry();
                     return true;
                 }
             } catch (e) {}
@@ -1970,71 +2041,70 @@
             const listEl = document.getElementById('admin-real-users-list');
             if (!countEl || !listEl) return;
 
+            saveCurrentUserToLocalRegistry();
+            let usersList = [];
+
             try {
                 const res = await fetch(`${SERVER_BASE_URL}/api/users`, { cache: "no-store" });
                 if (res.ok) {
                     const data = await res.json();
-                    const usersList = Array.isArray(data.users) ? data.users : [];
-                    countEl.innerText = String(usersList.length);
-
-                    if (usersList.length === 0) {
-                        listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No registered users in database yet.</p>';
-                        return;
+                    if (data && Array.isArray(data.users)) {
+                        usersList = data.users;
                     }
-
-                    listEl.innerHTML = usersList.map((u, idx) => {
-                        const balNum = Number(u.balance ?? 0).toFixed(2);
-                        const shamoDate = u.shamoLastClaimTs
-                            ? new Date(Number(u.shamoLastClaimTs)).toLocaleString()
-                            : 'Never';
-                        const actList = Array.isArray(u.activities) ? u.activities : [];
-                        const txList = Array.isArray(u.usedTxIds) ? u.usedTxIds : [];
-
-                        return `
-                            <div class="user-stat-card" id="real-user-card-${idx}" onclick="this.classList.toggle('expanded')">
-                                <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <div>
-                                        <strong>${u.name || 'Player'}</strong>
-                                        <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${u.id}</div>
-                                    </div>
-                                    <div style="text-align:right;">
-                                        <span style="color:var(--primary); font-weight:800;">ETB ${balNum}</span>
-                                        <div style="font-size:0.65rem; color:var(--text-muted);">Tap for details ▾</div>
-                                    </div>
-                                </div>
-                                <div class="user-stat-details">
-                                    <div><strong>User ID:</strong> ${u.id}</div>
-                                    <div><strong>Name:</strong> ${u.name || 'Player'}</div>
-                                    <div><strong>Balance:</strong> ETB ${balNum}</div>
-                                    <div><strong>First Deposit Done:</strong> ${u.firstDepositDone ? 'Yes' : 'No'}</div>
-                                    <div><strong>Last Shamo Claim:</strong> ${shamoDate}</div>
-                                    <div><strong>Used TX IDs (${txList.length}):</strong> ${txList.length ? txList.join(', ') : 'None'}</div>
-                                    <div><strong>Activities (${actList.length}):</strong> ${actList.length ? actList.map(a => `${a.title} (${a.amountStr} • ${a.status})`).join(' | ') : 'None'}</div>
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-                    return;
                 }
             } catch (e) {}
 
-            countEl.innerText = "1";
-            listEl.innerHTML = `
-                <div class="user-stat-card expanded" onclick="this.classList.toggle('expanded')">
-                    <div style="display:flex; justify-content:space-between;">
-                        <strong>${currentUser.name}</strong>
-                        <span style="color:var(--primary); font-weight:800;">ETB ${Number(currentUser.balance || 0).toFixed(2)}</span>
+            if (!usersList.length) {
+                const localMap = readLocalUsersMap();
+                usersList = Object.values(localMap);
+            }
+
+            if (!usersList.length) {
+                usersList = [{
+                    id: String(currentUser.id),
+                    name: currentUser.name,
+                    balance: Number(currentUser.balance || 0),
+                    firstDepositDone: Boolean(currentUser.firstDepositDone),
+                    usedTxIds: currentUser.usedTxIds || [],
+                    shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
+                    activities: currentUser.profileActivities || []
+                }];
+            }
+
+            countEl.innerText = String(usersList.length);
+
+            listEl.innerHTML = usersList.map((u, idx) => {
+                const balNum = Number(u.balance ?? 0).toFixed(2);
+                const shamoDate = u.shamoLastClaimTs
+                    ? new Date(Number(u.shamoLastClaimTs)).toLocaleString()
+                    : 'Never';
+                const actList = Array.isArray(u.activities) ? u.activities : [];
+                const txList = Array.isArray(u.usedTxIds) ? u.usedTxIds : [];
+
+                return `
+                    <div class="user-stat-card" id="real-user-card-${idx}" onclick="this.classList.toggle('expanded')">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <strong>${u.name || 'Player'}</strong>
+                                <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${u.id}</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <span style="color:var(--primary); font-weight:800;">ETB ${balNum}</span>
+                                <div style="font-size:0.65rem; color:var(--text-muted);">Tap for details ▾</div>
+                            </div>
+                        </div>
+                        <div class="user-stat-details">
+                            <div><strong>User ID:</strong> ${u.id}</div>
+                            <div><strong>Name:</strong> ${u.name || 'Player'}</div>
+                            <div><strong>Balance:</strong> ETB ${balNum}</div>
+                            <div><strong>First Deposit Done:</strong> ${u.firstDepositDone ? 'Yes' : 'No'}</div>
+                            <div><strong>Last Shamo Claim:</strong> ${shamoDate}</div>
+                            <div><strong>Used TX IDs (${txList.length}):</strong> ${txList.length ? txList.join(', ') : 'None'}</div>
+                            <div><strong>Activities (${actList.length}):</strong> ${actList.length ? actList.map(a => `${a.title} (${a.amountStr} • ${a.status})`).join(' | ') : 'None'}</div>
+                        </div>
                     </div>
-                    <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${currentUser.id}</div>
-                    <div class="user-stat-details">
-                        <div><strong>User ID:</strong> ${currentUser.id}</div>
-                        <div><strong>Name:</strong> ${currentUser.name}</div>
-                        <div><strong>Balance:</strong> ETB ${Number(currentUser.balance || 0).toFixed(2)}</div>
-                        <div><strong>First Deposit Done:</strong> ${currentUser.firstDepositDone ? 'Yes' : 'No'}</div>
-                        <div><strong>Activities:</strong> ${currentUser.profileActivities.length}</div>
-                    </div>
-                </div>
-            `;
+                `;
+            }).join('');
         }
 
         function buildSnapshotPayload() {
@@ -2058,19 +2128,7 @@
                 };
             }
             if (parsed.config && typeof parsed.config === 'object') {
-                appConfig = {
-                    ...appConfig,
-                    ...parsed.config,
-                    arenaLogos: Array.isArray(parsed.config.arenaLogos) ? parsed.config.arenaLogos : appConfig.arenaLogos,
-                    gameLogos: (parsed.config.gameLogos && typeof parsed.config.gameLogos === 'object') ? parsed.config.gameLogos : appConfig.gameLogos,
-                    gameInjectors: (parsed.config.gameInjectors && typeof parsed.config.gameInjectors === 'object') ? parsed.config.gameInjectors : appConfig.gameInjectors,
-                    bankLogos: (parsed.config.bankLogos && typeof parsed.config.bankLogos === 'object') ? parsed.config.bankLogos : appConfig.bankLogos,
-                    gamesList: Array.isArray(parsed.config.gamesList) ? parsed.config.gamesList : appConfig.gamesList,
-                    depBanksList: Array.isArray(parsed.config.depBanksList) ? parsed.config.depBanksList : appConfig.depBanksList,
-                    bigWins: Array.isArray(parsed.config.bigWins) ? parsed.config.bigWins : appConfig.bigWins,
-                    withdrawRequests: Array.isArray(parsed.config.withdrawRequests) ? parsed.config.withdrawRequests : appConfig.withdrawRequests,
-                    subAdmins: Array.isArray(parsed.config.subAdmins) ? parsed.config.subAdmins : appConfig.subAdmins
-                };
+                applySharedAdminState(parsed.config);
             }
             return true;
         }
@@ -2082,13 +2140,17 @@
                 balance: Number(currentUser.balance || 0),
                 firstDepositDone: Boolean(currentUser.firstDepositDone),
                 usedTxIds: currentUser.usedTxIds || [],
-                shamoLastClaimTs: currentUser.shamoLastClaimTs || 0,
+                shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
                 profileActivities: currentUser.profileActivities || []
             });
             safeSaveStorage(ACC_STORAGE_KEY, accPayload);
+            saveCurrentUserToLocalRegistry();
 
             const snap = buildSnapshotPayload();
             safeSaveStorage(FULL_STATE_KEY, snap);
+
+            const sharedObj = buildSharedAdminStateObject();
+            safeSaveStorage(SHARED_ADMIN_KEY, JSON.stringify(sharedObj));
 
             safeSaveStorage('tg_v3_app_name', String(appConfig.appName || 'True Games'));
             safeSaveStorage('tg_v3_badge_text', String(appConfig.badgeText || 'TG'));
@@ -2118,6 +2180,7 @@
 
             await writeToIDB(FULL_STATE_KEY, snap);
             await writeToIDB(ACC_STORAGE_KEY, accPayload);
+            await writeToIDB(SHARED_ADMIN_KEY, JSON.stringify(sharedObj));
 
             if (syncToServer) {
                 await Promise.all([
@@ -2164,6 +2227,7 @@
                 pullCurrentUserFromServer()
             ]);
 
+            saveCurrentUserToLocalRegistry();
             reRenderAllViews();
             await pushCurrentUserToServer();
         }
@@ -2314,7 +2378,7 @@
             }
             if (injBadge) {
                 injBadge.innerText = appConfig.gameInjectors[key]
-                    ? `● Active Injector saved on server for "${gameName}"`
+                    ? `● Active Injector saved for "${gameName}"`
                     : `○ No injector saved yet for "${gameName}"`;
             }
         }
@@ -2638,6 +2702,7 @@
         }
 
         window.onload = async () => {
+            saveCurrentUserToLocalRegistry();
             reRenderAllViews();
             setupArenaSwipe();
             startCountdownTimer();
@@ -3113,28 +3178,32 @@
                 updateProfileActivityStatus(req.activityId, 'COMPLETED');
             } else if (actionType === 'REJECTED') {
                 updateProfileActivityStatus(req.activityId, 'REJECTED');
+                const usersMap = readLocalUsersMap();
+                const uidKey = String(req.userId);
+                const existingUser = usersMap[uidKey] || {
+                    id: uidKey,
+                    name: req.userName || `Player_${uidKey}`,
+                    balance: 10.0,
+                    firstDepositDone: false,
+                    usedTxIds: [],
+                    shamoLastClaimTs: 0,
+                    activities: []
+                };
+                existingUser.balance = Number(existingUser.balance || 0) + Number(req.amount || 0);
+                usersMap[uidKey] = existingUser;
+                safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(usersMap));
+
+                if (Number(req.userId) === Number(currentUser.id)) {
+                    currentUser.balance = existingUser.balance;
+                    refreshBalanceUI();
+                }
+
                 try {
-                    const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(req.userId))}`);
-                    const data = res.ok ? await res.json() : null;
-                    const existingUser = data?.user || {
-                        id: String(req.userId),
-                        name: req.userName || `Player_${req.userId}`,
-                        balance: 10.0,
-                        firstDepositDone: false,
-                        usedTxIds: [],
-                        shamoLastClaimTs: 0,
-                        activities: []
-                    };
-                    existingUser.balance = Number(existingUser.balance || 0) + Number(req.amount || 0);
-                    await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(req.userId))}`, {
+                    await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(existingUser)
                     });
-                    if (Number(req.userId) === Number(currentUser.id)) {
-                        currentUser.balance = existingUser.balance;
-                        refreshBalanceUI();
-                    }
                 } catch (e) {}
             }
 
@@ -3345,7 +3414,7 @@
             await persistAllStateNow();
             document.getElementById('admin-add-game-name').value = '';
             renderGamesGrid();
-            notifyUser(`✅ ${name} added & synced to server!`);
+            notifyUser(`✅ ${name} added & saved!`);
         }
 
         async function adminDeleteSelectedGame() {
@@ -3356,7 +3425,7 @@
             delete appConfig.gameInjectors[key];
             await persistAllStateNow();
             renderGamesGrid();
-            notifyUser(`✅ ${selectedName} deleted & synced to server!`);
+            notifyUser(`✅ ${selectedName} deleted & saved!`);
         }
 
         function previewSingleGameLogo(input) {
@@ -3382,7 +3451,7 @@
             document.getElementById('admin-game-logo-file').value = '';
             document.getElementById('single-game-logo-preview').style.display = 'none';
             renderGamesGrid();
-            notifyUser(`✅ Full-cover logo synced to server for "${gameName}"!`);
+            notifyUser(`✅ Full-cover logo saved for "${gameName}"!`);
         }
 
         async function applyGameInjector() {
@@ -3396,7 +3465,7 @@
 
             document.getElementById('gc-injector-code').value = '';
             refreshSelectedGameLogoBadge();
-            notifyUser(`✅ Injector synced to server for ${game}!`);
+            notifyUser(`✅ Injector saved for ${game}!`);
         }
 
         function previewArenaLogo(input) {
@@ -3419,7 +3488,7 @@
             document.getElementById('admin-arena-logo-file').value = '';
             document.getElementById('arena-logo-preview-box').style.display = 'none';
             renderArenaFullCoverLogo();
-            notifyUser(`✅ Full-cover logo #${appConfig.arenaLogos.length} synced to server!`);
+            notifyUser(`✅ Full-cover logo #${appConfig.arenaLogos.length} saved!`);
         }
 
         async function deleteArenaGraphLogo() {
@@ -3436,7 +3505,7 @@
             document.getElementById('admin-arena-logo-file').value = '';
             document.getElementById('arena-logo-preview-box').style.display = 'none';
             renderArenaFullCoverLogo();
-            notifyUser("✅ Active 2x Graph logo deleted & synced!");
+            notifyUser("✅ Active 2x Graph logo deleted & saved!");
         }
 
         function previewEntryLogo(input) {
@@ -3460,7 +3529,7 @@
             pendingEntryLogoDataUrl = '';
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
-            notifyUser("✅ Entry splash logo synced to server!");
+            notifyUser("✅ Entry splash logo saved!");
         }
 
         async function deleteEntrySplashLogo() {
@@ -3470,7 +3539,7 @@
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
             syncAllLogosAndTheme();
-            notifyUser("✅ Pre-entry splash logo deleted & synced!");
+            notifyUser("✅ Pre-entry splash logo deleted & saved!");
         }
 
         function previewHeaderLogo(input) {
@@ -3501,7 +3570,7 @@
             }
             await persistAllStateNow();
             syncAllLogosAndTheme();
-            notifyUser("✅ Inside-app header synced to server!");
+            notifyUser("✅ Inside-app header saved!");
         }
 
         async function deleteHeaderLogo() {
@@ -3511,7 +3580,7 @@
             document.getElementById('admin-header-logo-file').value = '';
             document.getElementById('header-logo-preview-box').style.display = 'none';
             syncAllLogosAndTheme();
-            notifyUser("✅ Inside-app header logo deleted & synced!");
+            notifyUser("✅ Inside-app header logo deleted & saved!");
         }
 
         async function saveShamoAdminSettings() {
@@ -3525,7 +3594,7 @@
             appConfig.shamoMinutes = mins;
             await persistAllStateNow();
             document.getElementById('shamo-reward-label').innerText = `+${amt} ETB`;
-            notifyUser(`✅ Shamo synced to server: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
+            notifyUser(`✅ Shamo saved: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
         }
 
         async function addSubAdminWithPermissions() {
@@ -3550,7 +3619,7 @@
             await persistAllStateNow();
             document.getElementById('new-admin-uid').value = '';
             renderSubAdminsList();
-            notifyUser(`✅ Admin ${uid} synced to server with permissions!`);
+            notifyUser(`✅ Admin ${uid} saved with permissions!`);
         }
 
         async function removeSubAdmin(uid) {
@@ -3599,7 +3668,7 @@
             pendingBankLogoDataUrl = '';
             document.getElementById('admin-bank-logo-file').value = '';
             document.getElementById('bank-logo-preview-box').style.display = 'none';
-            notifyUser(`✅ ${targetBank.toUpperCase()} logo synced to server!`);
+            notifyUser(`✅ ${targetBank.toUpperCase()} logo saved!`);
         }
 
         async function sendAdminBroadcast() {
@@ -3611,7 +3680,7 @@
             appConfig.broadcast = { msg, color, photo };
             await persistAllStateNow();
             restoreSavedBroadcast();
-            notifyUser("✅ Broadcast synced to server for all customers!");
+            notifyUser("✅ Broadcast saved for all customers!");
         }
 
         async function adminAdjustBalance(type) {
@@ -3619,9 +3688,11 @@
             const amt = parseFloat(document.getElementById('stat-amount').value);
             if (!uid || !amt) return notifyUser("Enter User ID and Amount.", false);
 
-            let targetRecord = {
-                id: String(uid),
-                name: `Player_${String(uid).slice(-4)}`,
+            const uidKey = String(uid);
+            const usersMap = readLocalUsersMap();
+            let targetRecord = usersMap[uidKey] || {
+                id: uidKey,
+                name: `Player_${uidKey.slice(-4)}`,
                 balance: 10.0,
                 firstDepositDone: false,
                 usedTxIds: [],
@@ -3630,7 +3701,7 @@
             };
 
             try {
-                const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(uid))}`, { cache: "no-store" });
+                const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, { cache: "no-store" });
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.user) {
@@ -3647,13 +3718,16 @@
             targetRecord.activities.unshift({
                 id: 'ADM' + Date.now(),
                 title: type === 'add' ? "Admin Balance Credit" : "Admin Balance Deduct",
-                subtitle: `Admin Action • ID ${uid}`,
+                subtitle: `Admin Action • ID ${uidKey}`,
                 amountStr: `${type === 'add' ? '+' : '-'}ETB ${amt.toFixed(2)}`,
                 status: "COMPLETED"
             });
 
+            usersMap[uidKey] = targetRecord;
+            safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(usersMap));
+
             try {
-                await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(uid))}`, {
+                await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(targetRecord)
@@ -3669,7 +3743,7 @@
 
             await persistAllStateNow(false);
             await loadRealUsersStatics();
-            notifyUser(`✅ Done: ${type === 'add' ? 'Added' : 'Deducted'} ${amt} ETB for User ${uid} on server!`);
+            notifyUser(`✅ Done: ${type === 'add' ? 'Added' : 'Deducted'} ${amt} ETB for User ${uidKey}!`);
         }
 
         async function setForcedCrashMultiplier() {
@@ -3685,7 +3759,7 @@
             appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
             await persistAllStateNow();
             syncAllLogosAndTheme();
-            notifyUser("✅ First deposit bonus percentage synced to server!");
+            notifyUser("✅ First deposit bonus percentage saved!");
         }
 
         async function addNewDepositMethod() {
@@ -3704,7 +3778,7 @@
             });
             await persistAllStateNow();
             renderDepositBanksGrid();
-            notifyUser(`✅ ${bank} added & synced to server!`);
+            notifyUser(`✅ ${bank} added & saved!`);
         }
 
         async function removeDepositMethodByName() {
@@ -3715,7 +3789,7 @@
             if (appConfig.depBanksList.length < beforeLen) {
                 await persistAllStateNow();
                 renderDepositBanksGrid();
-                notifyUser(`✅ ${bank.toUpperCase()} removed & synced!`);
+                notifyUser(`✅ ${bank.toUpperCase()} removed & saved!`);
             } else {
                 notifyUser("❌ Bank method not found.", false);
             }
@@ -3726,7 +3800,7 @@
             appConfig.arenaColor = color;
             await persistAllStateNow();
             syncAllLogosAndTheme();
-            notifyUser("✅ Casino arena color synced to server!");
+            notifyUser("✅ Casino arena color saved!");
         }
 
         async function redeemPromoPrompt() {
