@@ -1369,7 +1369,7 @@
                 </button>
             </div>
             <div class="copy-box" style="border-style:solid;">
-                <span>Registered Users:</span>
+                <span>Registered Users (Database):</span>
                 <strong id="stat-total-users" style="color:var(--primary);">0</strong>
             </div>
             <div class="copy-box" style="border-style:solid;">
@@ -1386,9 +1386,9 @@
                 <button class="btn-primary" style="background:#ff3b5c; color:#fff;" onclick="adminAdjustBalance('sub')">- Deduct</button>
             </div>
 
-            <h4 style="margin-bottom:8px;">Registered Mini App Users (Tap for Full Info)</h4>
+            <h4 style="margin-bottom:8px;">Database Users (Tap for Full Info)</h4>
             <div id="admin-real-users-list" style="margin-bottom:14px;">
-                <p style="font-size:0.78rem; color:var(--text-muted);">Loading registered users...</p>
+                <p style="font-size:0.78rem; color:var(--text-muted);">Loading database users...</p>
             </div>
 
             <h4 style="margin-bottom:8px;">Withdrawal Requests (Approve / Reject)</h4>
@@ -1594,12 +1594,8 @@
         const SERVER_BASE_URL = "https://truei-games.onrender.com";
         const OWNER_IDS = [8319043148, 8797798511];
         const SUPPORT_USERNAME = "aman_orginall_1";
-        const SHARED_ADMIN_KEY = "tg_shared_admin_config_v4";
-        const SHARED_USERS_KEY = "tg_shared_users_registry_v4";
 
-        let serverAvailable = false;
-
-        function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+        function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
@@ -1637,82 +1633,18 @@
         const ACC_STORAGE_KEY = `tg_acc_state_${ACTIVE_UID}`;
         const FULL_STATE_KEY = `tg_full_state_v3_${ACTIVE_UID}`;
 
-        let idbInstance = null;
         const memoryFallback = {};
-
-        function openTrueGamesDB() {
-            return new Promise((resolve) => {
-                if (idbInstance) return resolve(idbInstance);
-                if (!window.indexedDB) return resolve(null);
-                try {
-                    const req = indexedDB.open('TrueGamesPersistentDB_V4', 1);
-                    req.onupgradeneeded = (e) => {
-                        const db = e.target.result;
-                        if (!db.objectStoreNames.contains('kv')) {
-                            db.createObjectStore('kv');
-                        }
-                    };
-                    req.onsuccess = (e) => {
-                        idbInstance = e.target.result;
-                        resolve(idbInstance);
-                    };
-                    req.onerror = () => resolve(null);
-                } catch (err) {
-                    resolve(null);
-                }
-            });
-        }
-
-        function readFromIDB(key) {
-            return new Promise(async (resolve) => {
-                const db = await openTrueGamesDB();
-                if (!db) return resolve(memoryFallback[key] ?? null);
-                try {
-                    const tx = db.transaction('kv', 'readonly');
-                    const store = tx.objectStore('kv');
-                    const req = store.get(key);
-                    req.onsuccess = () => resolve(req.result !== undefined && req.result !== null ? req.result : (memoryFallback[key] ?? null));
-                    req.onerror = () => resolve(memoryFallback[key] ?? null);
-                } catch (e) {
-                    resolve(memoryFallback[key] ?? null);
-                }
-            });
-        }
-
-        function writeToIDB(key, value) {
-            memoryFallback[key] = value;
-            return new Promise(async (resolve) => {
-                const db = await openTrueGamesDB();
-                if (!db) return resolve(false);
-                try {
-                    const tx = db.transaction('kv', 'readwrite');
-                    const store = tx.objectStore('kv');
-                    if (value === null || value === undefined) {
-                        store.delete(key);
-                    } else {
-                        store.put(value, key);
-                    }
-                    tx.oncomplete = () => resolve(true);
-                    tx.onerror = () => resolve(false);
-                } catch (e) {
-                    resolve(false);
-                }
-            });
-        }
 
         function safeSaveStorage(key, value) {
             memoryFallback[key] = value;
             try { localStorage.setItem(key, value); } catch (e) {}
             try { sessionStorage.setItem(key, value); } catch (e) {}
-            writeToIDB(key, value);
-            return true;
         }
 
         function safeRemoveStorage(key) {
             delete memoryFallback[key];
             try { localStorage.removeItem(key); } catch (e) {}
             try { sessionStorage.removeItem(key); } catch (e) {}
-            writeToIDB(key, null);
         }
 
         function readSyncStorage(key, fallback = null) {
@@ -1724,8 +1656,7 @@
                 const ss = sessionStorage.getItem(key);
                 if (ss !== null && ss !== undefined) return ss;
             } catch (e) {}
-            if (memoryFallback[key] !== undefined) return memoryFallback[key];
-            return fallback;
+            return memoryFallback[key] !== undefined ? memoryFallback[key] : fallback;
         }
 
         function safeJsonParse(raw, fallback) {
@@ -1761,8 +1692,7 @@
                     canvas.height = h;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, w, h);
-                    const compressed = canvas.toDataURL('image/jpeg', quality);
-                    onLoaded(compressed, file.name);
+                    onLoaded(canvas.toDataURL('image/jpeg', quality), file.name);
                 };
                 img.onerror = function() {
                     onLoaded(evt.target.result, file.name);
@@ -1812,52 +1742,28 @@
 
         let appConfig = {
             updatedAt: 0,
-            appName: readSyncStorage('tg_v3_app_name', 'True Games'),
-            badgeText: readSyncStorage('tg_v3_badge_text', 'TG'),
-            arenaColor: readSyncStorage('tg_v3_arena_color', '#060907'),
-            firstDepPercent: parseFloat(readSyncStorage('tg_v3_first_dep_pct', '25')) || 25,
-            forcedCrash: readSyncStorage('tg_v3_forced_crash') ? parseFloat(readSyncStorage('tg_v3_forced_crash')) : null,
-            arenaLogos: safeJsonParse(readSyncStorage('tg_v3_arena_logos', '[]'), []),
-            arenaLogoIndex: parseInt(readSyncStorage('tg_v3_arena_logo_idx', '0'), 10) || 0,
-            entryLogoUrl: readSyncStorage('tg_v3_entry_logo', ''),
-            headerLogoUrl: readSyncStorage('tg_v3_header_logo', ''),
-            gameLogos: safeJsonParse(readSyncStorage('tg_v3_game_logos', '{}'), {}),
-            gameInjectors: safeJsonParse(readSyncStorage('tg_v3_game_injectors', '{}'), {}),
-            bankLogos: safeJsonParse(readSyncStorage('tg_v3_bank_logos', '{}'), {}),
-            gamesList: safeJsonParse(readSyncStorage('tg_v3_games_list', 'null'), null) || DEFAULT_GAMES,
-            depBanksList: safeJsonParse(readSyncStorage('tg_v3_dep_banks_list', 'null'), null) || DEFAULT_DEP_BANKS,
-            bigWins: safeJsonParse(readSyncStorage('tg_v3_big_wins', 'null'), null) || INITIAL_BIG_WINS,
-            broadcast: safeJsonParse(readSyncStorage('tg_v3_broadcast_data', 'null'), null),
-            withdrawRequests: safeJsonParse(readSyncStorage('tg_v3_wd_requests', '[]'), []),
-            subAdmins: safeJsonParse(readSyncStorage('tg_v3_sub_admins', '[]'), []),
-            shamoCode: readSyncStorage('tg_v3_shamo_code', 'SHAMO2026'),
-            shamoAmount: parseFloat(readSyncStorage('tg_v3_shamo_amount', '15')) || 15,
-            shamoMinutes: parseInt(readSyncStorage('tg_v3_shamo_minutes', '1440'), 10) || 1440
+            appName: 'True Games',
+            badgeText: 'TG',
+            arenaColor: '#060907',
+            firstDepPercent: 25,
+            forcedCrash: null,
+            arenaLogos: [],
+            arenaLogoIndex: 0,
+            entryLogoUrl: '',
+            headerLogoUrl: '',
+            gameLogos: {},
+            gameInjectors: {},
+            bankLogos: {},
+            gamesList: DEFAULT_GAMES,
+            depBanksList: DEFAULT_DEP_BANKS,
+            bigWins: INITIAL_BIG_WINS,
+            broadcast: null,
+            withdrawRequests: [],
+            subAdmins: [],
+            shamoCode: 'SHAMO2026',
+            shamoAmount: 15,
+            shamoMinutes: 1440
         };
-
-        function readLocalUsersMap() {
-            const raw = safeJsonParse(readSyncStorage(SHARED_USERS_KEY, '{}'), {});
-            return (raw && typeof raw === 'object') ? raw : {};
-        }
-
-        function saveCurrentUserToLocalRegistry() {
-            const usersMap = readLocalUsersMap();
-            const uidKey = String(currentUser.id);
-            const prev = usersMap[uidKey] || {};
-            usersMap[uidKey] = {
-                ...prev,
-                id: uidKey,
-                name: currentUser.name,
-                balance: Number(currentUser.balance || 0),
-                firstDepositDone: Boolean(currentUser.firstDepositDone),
-                usedTxIds: currentUser.usedTxIds || [],
-                shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
-                activities: currentUser.profileActivities || [],
-                lastSeen: Date.now()
-            };
-            safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(usersMap));
-            return usersMap;
-        }
 
         function buildSharedAdminStateObject() {
             return {
@@ -1886,17 +1792,12 @@
             };
         }
 
-        function applySharedAdminState(stateObj, ignoreTimestamp = false) {
+        function applySharedAdminState(stateObj) {
             if (!stateObj || typeof stateObj !== 'object' || Object.keys(stateObj).length === 0) return false;
-            const incomingTs = Number(stateObj.updatedAt || 0);
-            const currentTs = Number(appConfig.updatedAt || 0);
-            if (!ignoreTimestamp && incomingTs > 0 && currentTs > 0 && incomingTs < currentTs) {
-                return false;
-            }
             appConfig = {
                 ...appConfig,
                 ...stateObj,
-                updatedAt: incomingTs || Date.now(),
+                updatedAt: Number(stateObj.updatedAt || Date.now()),
                 arenaLogos: Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : [],
                 arenaLogoIndex: typeof stateObj.arenaLogoIndex === 'number' ? stateObj.arenaLogoIndex : 0,
                 entryLogoUrl: typeof stateObj.entryLogoUrl === 'string' ? stateObj.entryLogoUrl : '',
@@ -1904,11 +1805,11 @@
                 gameLogos: (stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : {},
                 gameInjectors: (stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : {},
                 bankLogos: (stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : {},
-                gamesList: Array.isArray(stateObj.gamesList) ? stateObj.gamesList : appConfig.gamesList,
-                depBanksList: Array.isArray(stateObj.depBanksList) ? stateObj.depBanksList : appConfig.depBanksList,
-                bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : appConfig.bigWins,
-                withdrawRequests: Array.isArray(stateObj.withdrawRequests) ? stateObj.withdrawRequests : appConfig.withdrawRequests,
-                subAdmins: Array.isArray(stateObj.subAdmins) ? stateObj.subAdmins : appConfig.subAdmins
+                gamesList: Array.isArray(stateObj.gamesList) ? stateObj.gamesList : DEFAULT_GAMES,
+                depBanksList: Array.isArray(stateObj.depBanksList) ? stateObj.depBanksList : DEFAULT_DEP_BANKS,
+                bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : INITIAL_BIG_WINS,
+                withdrawRequests: Array.isArray(stateObj.withdrawRequests) ? stateObj.withdrawRequests : [],
+                subAdmins: Array.isArray(stateObj.subAdmins) ? stateObj.subAdmins : []
             };
             return true;
         }
@@ -1916,65 +1817,31 @@
         async function pushAdminStateToServer() {
             appConfig.updatedAt = Date.now();
             const payloadObj = buildSharedAdminStateObject();
-            safeSaveStorage(SHARED_ADMIN_KEY, JSON.stringify(payloadObj));
-            await writeToIDB(SHARED_ADMIN_KEY, JSON.stringify(payloadObj));
-
             try {
-                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, {
+                await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ state: payloadObj })
-                }, 12000);
-                if (res.ok) {
-                    serverAvailable = true;
-                }
+                }, 25000);
             } catch (e) {}
         }
 
-        async function pullAdminStateFromServer(forceFromServer = true) {
-            const dbSharedRaw = await readFromIDB(SHARED_ADMIN_KEY);
-            const syncSharedRaw = readSyncStorage(SHARED_ADMIN_KEY, null);
-            const dbShared = safeJsonParse(dbSharedRaw, null);
-            const syncShared = safeJsonParse(syncSharedRaw, null);
-            const bestLocalShared = (dbShared && syncShared)
-                ? ((Number(dbShared.updatedAt || 0) >= Number(syncShared.updatedAt || 0)) ? dbShared : syncShared)
-                : (dbShared || syncShared);
-
+        async function pullAdminStateFromServer() {
             try {
-                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, { cache: "no-store" }, 12000);
-                if (!res.ok) {
-                    if (bestLocalShared) applySharedAdminState(bestLocalShared);
-                    return false;
-                }
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state?t=${Date.now()}`, { cache: "no-store" }, 25000);
+                if (!res.ok) return false;
                 const data = await res.json();
-                serverAvailable = true;
                 if (data && data.ok && data.state && Object.keys(data.state).length > 0) {
-                    const srvTs = Number(data.state.updatedAt || 0);
-                    const locTs = Number(bestLocalShared?.updatedAt || 0);
-                    if (!forceFromServer && locTs > srvTs && bestLocalShared) {
-                        applySharedAdminState(bestLocalShared);
-                        await pushAdminStateToServer();
-                    } else {
-                        appConfig.updatedAt = Math.max(srvTs, Date.now());
-                        applySharedAdminState(data.state, true);
-                        safeSaveStorage(SHARED_ADMIN_KEY, JSON.stringify(buildSharedAdminStateObject()));
-                        await writeToIDB(SHARED_ADMIN_KEY, JSON.stringify(buildSharedAdminStateObject()));
-                    }
+                    applySharedAdminState(data.state);
                     return true;
-                } else if (bestLocalShared) {
-                    applySharedAdminState(bestLocalShared);
-                    await pushAdminStateToServer();
                 }
-            } catch (e) {
-                if (bestLocalShared) applySharedAdminState(bestLocalShared);
-            }
+            } catch (e) {}
             return false;
         }
 
         async function pushCurrentUserToServer() {
-            saveCurrentUserToLocalRegistry();
             try {
-                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, {
+                await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -1985,23 +1852,15 @@
                         shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
                         activities: currentUser.profileActivities || []
                     })
-                }, 12000);
-                if (res.ok) serverAvailable = true;
+                }, 25000);
             } catch (e) {}
         }
 
         async function pullCurrentUserFromServer() {
-            const usersMap = readLocalUsersMap();
-            const localRec = usersMap[String(currentUser.id)];
-            if (localRec && typeof localRec.balance === 'number') {
-                currentUser.balance = localRec.balance;
-            }
-
             try {
-                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, { cache: "no-store" }, 12000);
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}?t=${Date.now()}`, { cache: "no-store" }, 25000);
                 if (!res.ok) return false;
                 const data = await res.json();
-                serverAvailable = true;
                 if (data && data.ok && data.user) {
                     const srv = data.user;
                     currentUser.name = srv.name || currentUser.name;
@@ -2020,7 +1879,6 @@
                     if (Array.isArray(srv.activities)) {
                         currentUser.profileActivities = srv.activities;
                     }
-                    saveCurrentUserToLocalRegistry();
                     return true;
                 }
             } catch (e) {}
@@ -2039,102 +1897,62 @@
             const listEl = document.getElementById('admin-real-users-list');
             if (!countEl || !listEl) return;
 
-            saveCurrentUserToLocalRegistry();
             await pushCurrentUserToServer();
 
-            let usersList = [];
-            let gotFromServer = false;
-
             try {
-                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/users`, { cache: "no-store" }, 12000);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && Array.isArray(data.users)) {
-                        usersList = data.users;
-                        gotFromServer = true;
-                        const srvMap = {};
-                        usersList.forEach(u => {
-                            if (u && u.id !== undefined) srvMap[String(u.id)] = u;
-                        });
-                        safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(srvMap));
-                    }
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/users?t=${Date.now()}`, { cache: "no-store" }, 25000);
+                if (!res.ok) {
+                    listEl.innerHTML = '<p style="font-size:0.78rem; color:#ff6b84;">Database connection failed. Tap Refresh Users.</p>';
+                    return;
                 }
-            } catch (e) {}
+                const data = await res.json();
+                const usersList = Array.isArray(data?.users) ? data.users : [];
+                countEl.innerText = String(usersList.length);
 
-            if (!gotFromServer) {
-                const localMap = readLocalUsersMap();
-                usersList = Object.values(localMap);
-            }
+                if (!usersList.length) {
+                    listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No users found in database.</p>';
+                    return;
+                }
 
-            countEl.innerText = String(usersList.length);
+                listEl.innerHTML = usersList.map((u, idx) => {
+                    const balNum = Number(u.balance ?? 0).toFixed(2);
+                    const shamoDate = u.shamoLastClaimTs
+                        ? new Date(Number(u.shamoLastClaimTs)).toLocaleString()
+                        : 'Never';
+                    const actList = Array.isArray(u.activities) ? u.activities : [];
+                    const txList = Array.isArray(u.usedTxIds) ? u.usedTxIds : [];
 
-            if (!usersList.length) {
-                listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No users registered yet.</p>';
-                return;
-            }
-
-            listEl.innerHTML = usersList.map((u, idx) => {
-                const balNum = Number(u.balance ?? 0).toFixed(2);
-                const shamoDate = u.shamoLastClaimTs
-                    ? new Date(Number(u.shamoLastClaimTs)).toLocaleString()
-                    : 'Never';
-                const actList = Array.isArray(u.activities) ? u.activities : [];
-                const txList = Array.isArray(u.usedTxIds) ? u.usedTxIds : [];
-
-                return `
-                    <div class="user-stat-card" id="real-user-card-${idx}" onclick="this.classList.toggle('expanded')">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <div>
-                                <strong>${u.name || 'Player'}</strong>
-                                <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${u.id}</div>
+                    return `
+                        <div class="user-stat-card" id="real-user-card-${idx}" onclick="this.classList.toggle('expanded')">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <strong>${u.name || 'Player'}</strong>
+                                    <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${u.id}</div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <span style="color:var(--primary); font-weight:800;">ETB ${balNum}</span>
+                                    <div style="font-size:0.65rem; color:var(--text-muted);">Tap for details ▾</div>
+                                </div>
                             </div>
-                            <div style="text-align:right;">
-                                <span style="color:var(--primary); font-weight:800;">ETB ${balNum}</span>
-                                <div style="font-size:0.65rem; color:var(--text-muted);">Tap for details ▾</div>
+                            <div class="user-stat-details">
+                                <div><strong>User ID:</strong> ${u.id}</div>
+                                <div><strong>Name:</strong> ${u.name || 'Player'}</div>
+                                <div><strong>Balance:</strong> ETB ${balNum}</div>
+                                <div><strong>First Deposit Done:</strong> ${u.firstDepositDone ? 'Yes' : 'No'}</div>
+                                <div><strong>Last Shamo Claim:</strong> ${shamoDate}</div>
+                                <div><strong>Used TX IDs (${txList.length}):</strong> ${txList.length ? txList.join(', ') : 'None'}</div>
+                                <div><strong>Activities (${actList.length}):</strong> ${actList.length ? actList.map(a => `${a.title} (${a.amountStr} • ${a.status})`).join(' | ') : 'None'}</div>
                             </div>
                         </div>
-                        <div class="user-stat-details">
-                            <div><strong>User ID:</strong> ${u.id}</div>
-                            <div><strong>Name:</strong> ${u.name || 'Player'}</div>
-                            <div><strong>Balance:</strong> ETB ${balNum}</div>
-                            <div><strong>First Deposit Done:</strong> ${u.firstDepositDone ? 'Yes' : 'No'}</div>
-                            <div><strong>Last Shamo Claim:</strong> ${shamoDate}</div>
-                            <div><strong>Used TX IDs (${txList.length}):</strong> ${txList.length ? txList.join(', ') : 'None'}</div>
-                            <div><strong>Activities (${actList.length}):</strong> ${actList.length ? actList.map(a => `${a.title} (${a.amountStr} • ${a.status})`).join(' | ') : 'None'}</div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function buildSnapshotPayload() {
-            return JSON.stringify({
-                updatedAt: Date.now(),
-                user: currentUser,
-                config: appConfig
-            });
-        }
-
-        function applySnapshotPayload(raw) {
-            const parsed = safeJsonParse(raw, null);
-            if (!parsed || typeof parsed !== 'object') return false;
-            if (parsed.user && typeof parsed.user === 'object') {
-                currentUser = {
-                    ...currentUser,
-                    ...parsed.user,
-                    id: Number(ACTIVE_UID),
-                    balance: typeof parsed.user.balance === 'number' ? parsed.user.balance : currentUser.balance,
-                    profileActivities: Array.isArray(parsed.user.profileActivities) ? parsed.user.profileActivities : currentUser.profileActivities
-                };
+                    `;
+                }).join('');
+            } catch (e) {
+                listEl.innerHTML = '<p style="font-size:0.78rem; color:#ff6b84;">Database unreachable. Tap Refresh Users.</p>';
             }
-            if (parsed.config && typeof parsed.config === 'object') {
-                applySharedAdminState(parsed.config);
-            }
-            return true;
         }
 
         async function persistAllStateNow(syncToServer = true) {
-            const accPayload = JSON.stringify({
+            safeSaveStorage(ACC_STORAGE_KEY, JSON.stringify({
                 id: currentUser.id,
                 name: currentUser.name,
                 balance: Number(currentUser.balance || 0),
@@ -2142,45 +1960,13 @@
                 usedTxIds: currentUser.usedTxIds || [],
                 shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
                 profileActivities: currentUser.profileActivities || []
-            });
-            safeSaveStorage(ACC_STORAGE_KEY, accPayload);
-            saveCurrentUserToLocalRegistry();
+            }));
 
-            const snap = buildSnapshotPayload();
-            safeSaveStorage(FULL_STATE_KEY, snap);
-
-            const sharedObj = buildSharedAdminStateObject();
-            safeSaveStorage(SHARED_ADMIN_KEY, JSON.stringify(sharedObj));
-
-            safeSaveStorage('tg_v3_app_name', String(appConfig.appName || 'True Games'));
-            safeSaveStorage('tg_v3_badge_text', String(appConfig.badgeText || 'TG'));
-            safeSaveStorage('tg_v3_arena_color', String(appConfig.arenaColor || '#060907'));
-            safeSaveStorage('tg_v3_first_dep_pct', String(appConfig.firstDepPercent || 25));
-            if (appConfig.forcedCrash !== null && appConfig.forcedCrash !== undefined) {
-                safeSaveStorage('tg_v3_forced_crash', String(appConfig.forcedCrash));
-            } else {
-                safeRemoveStorage('tg_v3_forced_crash');
-            }
-            safeSaveStorage('tg_v3_arena_logos', JSON.stringify(appConfig.arenaLogos || []));
-            safeSaveStorage('tg_v3_arena_logo_idx', String(appConfig.arenaLogoIndex || 0));
-            safeSaveStorage('tg_v3_entry_logo', String(appConfig.entryLogoUrl || ''));
-            safeSaveStorage('tg_v3_header_logo', String(appConfig.headerLogoUrl || ''));
-            safeSaveStorage('tg_v3_game_logos', JSON.stringify(appConfig.gameLogos || {}));
-            safeSaveStorage('tg_v3_game_injectors', JSON.stringify(appConfig.gameInjectors || {}));
-            safeSaveStorage('tg_v3_bank_logos', JSON.stringify(appConfig.bankLogos || {}));
-            safeSaveStorage('tg_v3_games_list', JSON.stringify(appConfig.gamesList || DEFAULT_GAMES));
-            safeSaveStorage('tg_v3_dep_banks_list', JSON.stringify(appConfig.depBanksList || DEFAULT_DEP_BANKS));
-            safeSaveStorage('tg_v3_big_wins', JSON.stringify(appConfig.bigWins || INITIAL_BIG_WINS));
-            safeSaveStorage('tg_v3_broadcast_data', JSON.stringify(appConfig.broadcast || null));
-            safeSaveStorage('tg_v3_wd_requests', JSON.stringify(appConfig.withdrawRequests || []));
-            safeSaveStorage('tg_v3_sub_admins', JSON.stringify(appConfig.subAdmins || []));
-            safeSaveStorage('tg_v3_shamo_code', String(appConfig.shamoCode || 'SHAMO2026'));
-            safeSaveStorage('tg_v3_shamo_amount', String(appConfig.shamoAmount || 15));
-            safeSaveStorage('tg_v3_shamo_minutes', String(appConfig.shamoMinutes || 1440));
-
-            await writeToIDB(FULL_STATE_KEY, snap);
-            await writeToIDB(ACC_STORAGE_KEY, accPayload);
-            await writeToIDB(SHARED_ADMIN_KEY, JSON.stringify(sharedObj));
+            safeSaveStorage(FULL_STATE_KEY, JSON.stringify({
+                updatedAt: Date.now(),
+                user: currentUser,
+                config: appConfig
+            }));
 
             if (syncToServer) {
                 await Promise.all([
@@ -2208,26 +1994,11 @@
             }
         }
 
-        async function hydrateFromIndexedDBIfNeeded() {
-            const dbSnap = await readFromIDB(FULL_STATE_KEY);
-            const syncSnap = readSyncStorage(FULL_STATE_KEY, null);
-            const snapObjDb = safeJsonParse(dbSnap, null);
-            const snapObjSync = safeJsonParse(syncSnap, null);
-
-            const bestSnap = (snapObjDb && snapObjSync)
-                ? ((snapObjDb.updatedAt || 0) >= (snapObjSync.updatedAt || 0) ? dbSnap : syncSnap)
-                : (dbSnap || syncSnap);
-
-            if (bestSnap) {
-                applySnapshotPayload(bestSnap);
-            }
-
+        async function syncFromDatabase() {
             await Promise.all([
-                pullAdminStateFromServer(true),
+                pullAdminStateFromServer(),
                 pullCurrentUserFromServer()
             ]);
-
-            saveCurrentUserToLocalRegistry();
             reRenderAllViews();
             await pushCurrentUserToServer();
         }
@@ -2387,8 +2158,6 @@
             const key = bankKey.toLowerCase();
             if (!logoUrl) return;
             appConfig.bankLogos[key] = logoUrl;
-            safeSaveStorage('tg_v3_bank_logos', JSON.stringify(appConfig.bankLogos));
-
             document.querySelectorAll(`.bank-option[data-bank-key="${key}"] .bank-logo-box`).forEach(box => {
                 box.innerHTML = `<img src="${logoUrl}" alt="${bankKey}">`;
             });
@@ -2702,20 +2471,19 @@
         }
 
         window.onload = async () => {
-            saveCurrentUserToLocalRegistry();
             reRenderAllViews();
             setupArenaSwipe();
             startCountdownTimer();
             startArenaLiveGraph();
 
-            await hydrateFromIndexedDBIfNeeded();
+            await syncFromDatabase();
 
             setInterval(async () => {
-                const updated = await pullAdminStateFromServer(true);
+                const updated = await pullAdminStateFromServer();
                 if (updated) {
                     reRenderAllViews();
                 }
-            }, 10000);
+            }, 6000);
 
             if (depositTimerActive && depositTimerSec > 0) {
                 startDepositTimer(false);
@@ -2752,7 +2520,7 @@
                     updateDepositTimerUI();
                 }
             } else if (document.visibilityState === "visible") {
-                hydrateFromIndexedDBIfNeeded();
+                syncFromDatabase();
                 updateDepositTimerUI();
             }
         });
@@ -2788,7 +2556,7 @@
             }
             updateDepositTimerUI();
             if (pageId === 'home') {
-                pullAdminStateFromServer(true).then(() => reRenderAllViews());
+                pullAdminStateFromServer().then(() => reRenderAllViews());
             }
             if (pageId === 'profile') {
                 refreshBalanceFromServer();
@@ -2860,7 +2628,7 @@
         }
 
         async function claimShamoByCode() {
-            await pullAdminStateFromServer(true);
+            await pullAdminStateFromServer();
             const enteredCode = document.getElementById('shamo-code-input').value.trim();
             const msgBox = document.getElementById('shamo-claim-msg');
             msgBox.style.display = 'block';
@@ -3188,9 +2956,8 @@
                 updateProfileActivityStatus(req.activityId, 'COMPLETED');
             } else if (actionType === 'REJECTED') {
                 updateProfileActivityStatus(req.activityId, 'REJECTED');
-                const usersMap = readLocalUsersMap();
                 const uidKey = String(req.userId);
-                const existingUser = usersMap[uidKey] || {
+                let targetObj = {
                     id: uidKey,
                     name: req.userName || `Player_${uidKey}`,
                     balance: 10.0,
@@ -3199,12 +2966,18 @@
                     shamoLastClaimTs: 0,
                     activities: []
                 };
-                existingUser.balance = Number(existingUser.balance || 0) + Number(req.amount || 0);
-                usersMap[uidKey] = existingUser;
-                safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(usersMap));
+                try {
+                    const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}?t=${Date.now()}`, { cache: "no-store" }, 25000);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.user) targetObj = { ...targetObj, ...data.user };
+                    }
+                } catch (e) {}
+
+                targetObj.balance = Number(targetObj.balance || 0) + Number(req.amount || 0);
 
                 if (Number(req.userId) === Number(currentUser.id)) {
-                    currentUser.balance = existingUser.balance;
+                    currentUser.balance = targetObj.balance;
                     refreshBalanceUI();
                 }
 
@@ -3212,14 +2985,14 @@
                     await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(existingUser)
-                    }, 12000);
+                        body: JSON.stringify(targetObj)
+                    }, 25000);
                 } catch (e) {}
             }
 
             await persistAllStateNow();
             renderAdminWithdrawRequests();
-            loadRealUsersStatics();
+            await loadRealUsersStatics();
         }
 
         let gameInterval = null;
@@ -3699,8 +3472,7 @@
             if (!uid || !amt) return notifyUser("Enter User ID and Amount.", false);
 
             const uidKey = String(uid);
-            const usersMap = readLocalUsersMap();
-            let targetRecord = usersMap[uidKey] || {
+            let targetRecord = {
                 id: uidKey,
                 name: `Player_${uidKey.slice(-4)}`,
                 balance: 10.0,
@@ -3711,7 +3483,7 @@
             };
 
             try {
-                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, { cache: "no-store" }, 12000);
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}?t=${Date.now()}`, { cache: "no-store" }, 25000);
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.user) {
@@ -3733,15 +3505,12 @@
                 status: "COMPLETED"
             });
 
-            usersMap[uidKey] = targetRecord;
-            safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(usersMap));
-
             try {
                 await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(targetRecord)
-                }, 12000);
+                }, 25000);
             } catch (e) {}
 
             if (Number(uid) === Number(currentUser.id)) {
