@@ -1599,6 +1599,12 @@
 
         let serverAvailable = false;
 
+        function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+        }
+
         function notifyUser(msg, isSuccess = true) {
             const banner = document.getElementById('admin-status-banner');
             if (banner && document.getElementById('page-admin').classList.contains('active')) {
@@ -1880,21 +1886,24 @@
             };
         }
 
-        function applySharedAdminState(stateObj) {
+        function applySharedAdminState(stateObj, ignoreTimestamp = false) {
             if (!stateObj || typeof stateObj !== 'object' || Object.keys(stateObj).length === 0) return false;
             const incomingTs = Number(stateObj.updatedAt || 0);
             const currentTs = Number(appConfig.updatedAt || 0);
-            if (incomingTs > 0 && currentTs > 0 && incomingTs < currentTs) {
+            if (!ignoreTimestamp && incomingTs > 0 && currentTs > 0 && incomingTs < currentTs) {
                 return false;
             }
             appConfig = {
                 ...appConfig,
                 ...stateObj,
-                updatedAt: incomingTs || currentTs || Date.now(),
-                arenaLogos: Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : appConfig.arenaLogos,
-                gameLogos: (stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : appConfig.gameLogos,
-                gameInjectors: (stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : appConfig.gameInjectors,
-                bankLogos: (stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : appConfig.bankLogos,
+                updatedAt: incomingTs || Date.now(),
+                arenaLogos: Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : [],
+                arenaLogoIndex: typeof stateObj.arenaLogoIndex === 'number' ? stateObj.arenaLogoIndex : 0,
+                entryLogoUrl: typeof stateObj.entryLogoUrl === 'string' ? stateObj.entryLogoUrl : '',
+                headerLogoUrl: typeof stateObj.headerLogoUrl === 'string' ? stateObj.headerLogoUrl : '',
+                gameLogos: (stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : {},
+                gameInjectors: (stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : {},
+                bankLogos: (stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : {},
                 gamesList: Array.isArray(stateObj.gamesList) ? stateObj.gamesList : appConfig.gamesList,
                 depBanksList: Array.isArray(stateObj.depBanksList) ? stateObj.depBanksList : appConfig.depBanksList,
                 bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : appConfig.bigWins,
@@ -1911,18 +1920,18 @@
             await writeToIDB(SHARED_ADMIN_KEY, JSON.stringify(payloadObj));
 
             try {
-                const res = await fetch(`${SERVER_BASE_URL}/api/admin-state`, {
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ state: payloadObj })
-                });
+                }, 12000);
                 if (res.ok) {
                     serverAvailable = true;
                 }
             } catch (e) {}
         }
 
-        async function pullAdminStateFromServer(forceFromServer = false) {
+        async function pullAdminStateFromServer(forceFromServer = true) {
             const dbSharedRaw = await readFromIDB(SHARED_ADMIN_KEY);
             const syncSharedRaw = readSyncStorage(SHARED_ADMIN_KEY, null);
             const dbShared = safeJsonParse(dbSharedRaw, null);
@@ -1931,38 +1940,41 @@
                 ? ((Number(dbShared.updatedAt || 0) >= Number(syncShared.updatedAt || 0)) ? dbShared : syncShared)
                 : (dbShared || syncShared);
 
-            if (bestLocalShared && !forceFromServer) {
-                applySharedAdminState(bestLocalShared);
-            }
-
             try {
-                const res = await fetch(`${SERVER_BASE_URL}/api/admin-state`, { cache: "no-store" });
-                if (!res.ok) return false;
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, { cache: "no-store" }, 12000);
+                if (!res.ok) {
+                    if (bestLocalShared) applySharedAdminState(bestLocalShared);
+                    return false;
+                }
                 const data = await res.json();
                 serverAvailable = true;
                 if (data && data.ok && data.state && Object.keys(data.state).length > 0) {
                     const srvTs = Number(data.state.updatedAt || 0);
                     const locTs = Number(bestLocalShared?.updatedAt || 0);
-                    if (locTs > srvTs && bestLocalShared && !forceFromServer) {
+                    if (!forceFromServer && locTs > srvTs && bestLocalShared) {
                         applySharedAdminState(bestLocalShared);
                         await pushAdminStateToServer();
                     } else {
                         appConfig.updatedAt = Math.max(srvTs, Date.now());
-                        applySharedAdminState(data.state);
+                        applySharedAdminState(data.state, true);
                         safeSaveStorage(SHARED_ADMIN_KEY, JSON.stringify(buildSharedAdminStateObject()));
+                        await writeToIDB(SHARED_ADMIN_KEY, JSON.stringify(buildSharedAdminStateObject()));
                     }
                     return true;
                 } else if (bestLocalShared) {
+                    applySharedAdminState(bestLocalShared);
                     await pushAdminStateToServer();
                 }
-            } catch (e) {}
+            } catch (e) {
+                if (bestLocalShared) applySharedAdminState(bestLocalShared);
+            }
             return false;
         }
 
         async function pushCurrentUserToServer() {
             saveCurrentUserToLocalRegistry();
             try {
-                const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, {
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -1973,7 +1985,7 @@
                         shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
                         activities: currentUser.profileActivities || []
                     })
-                });
+                }, 12000);
                 if (res.ok) serverAvailable = true;
             } catch (e) {}
         }
@@ -1986,7 +1998,7 @@
             }
 
             try {
-                const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, { cache: "no-store" });
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}`, { cache: "no-store" }, 12000);
                 if (!res.ok) return false;
                 const data = await res.json();
                 serverAvailable = true;
@@ -2031,35 +2043,37 @@
             await pushCurrentUserToServer();
 
             let usersList = [];
+            let gotFromServer = false;
 
             try {
-                const res = await fetch(`${SERVER_BASE_URL}/api/users`, { cache: "no-store" });
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/users`, { cache: "no-store" }, 12000);
                 if (res.ok) {
                     const data = await res.json();
-                    if (data && Array.isArray(data.users) && data.users.length > 0) {
+                    if (data && Array.isArray(data.users)) {
                         usersList = data.users;
+                        gotFromServer = true;
+                        const srvMap = {};
+                        usersList.forEach(u => {
+                            if (u && u.id !== undefined) srvMap[String(u.id)] = u;
+                        });
+                        safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(srvMap));
                     }
                 }
             } catch (e) {}
 
-            const localMap = readLocalUsersMap();
-            const mergedMap = {};
-            usersList.forEach(u => {
-                if (u && u.id !== undefined) mergedMap[String(u.id)] = u;
-            });
-            Object.keys(localMap).forEach(k => {
-                if (!mergedMap[k]) mergedMap[k] = localMap[k];
-            });
+            if (!gotFromServer) {
+                const localMap = readLocalUsersMap();
+                usersList = Object.values(localMap);
+            }
 
-            const finalUsers = Object.values(mergedMap);
-            countEl.innerText = String(finalUsers.length);
+            countEl.innerText = String(usersList.length);
 
-            if (!finalUsers.length) {
+            if (!usersList.length) {
                 listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No users registered yet.</p>';
                 return;
             }
 
-            listEl.innerHTML = finalUsers.map((u, idx) => {
+            listEl.innerHTML = usersList.map((u, idx) => {
                 const balNum = Number(u.balance ?? 0).toFixed(2);
                 const shamoDate = u.shamoLastClaimTs
                     ? new Date(Number(u.shamoLastClaimTs)).toLocaleString()
@@ -2209,7 +2223,7 @@
             }
 
             await Promise.all([
-                pullAdminStateFromServer(false),
+                pullAdminStateFromServer(true),
                 pullCurrentUserFromServer()
             ]);
 
@@ -2696,6 +2710,13 @@
 
             await hydrateFromIndexedDBIfNeeded();
 
+            setInterval(async () => {
+                const updated = await pullAdminStateFromServer(true);
+                if (updated) {
+                    reRenderAllViews();
+                }
+            }, 10000);
+
             if (depositTimerActive && depositTimerSec > 0) {
                 startDepositTimer(false);
             }
@@ -2766,6 +2787,9 @@
                 navEl.classList.add('active');
             }
             updateDepositTimerUI();
+            if (pageId === 'home') {
+                pullAdminStateFromServer(true).then(() => reRenderAllViews());
+            }
             if (pageId === 'profile') {
                 refreshBalanceFromServer();
             }
@@ -3185,11 +3209,11 @@
                 }
 
                 try {
-                    await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
+                    await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(existingUser)
-                    });
+                    }, 12000);
                 } catch (e) {}
             }
 
@@ -3687,7 +3711,7 @@
             };
 
             try {
-                const res = await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, { cache: "no-store" });
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, { cache: "no-store" }, 12000);
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.user) {
@@ -3713,11 +3737,11 @@
             safeSaveStorage(SHARED_USERS_KEY, JSON.stringify(usersMap));
 
             try {
-                await fetch(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
+                await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(targetRecord)
-                });
+                }, 12000);
             } catch (e) {}
 
             if (Number(uid) === Number(currentUser.id)) {
