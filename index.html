@@ -959,7 +959,6 @@
 </head>
 <body>
 
-    <!-- 3-Second Rotating Splash Screen -->
     <div id="splash-screen">
         <div class="spinning-logo" id="splash-logo-box">
             <img id="splash-custom-img" src="" alt="" style="display:none;">
@@ -968,7 +967,6 @@
         <p style="color:var(--text-muted); margin-top:16px; font-size:0.85rem;">Loading True Games Casino Arena...</p>
     </div>
 
-    <!-- Top APK Strip -->
     <div class="apk-strip">
         <div style="display:flex; align-items:center; gap:8px;">
             <span style="background:rgba(23,212,102,0.18); color:var(--primary); padding:2px 6px; border-radius:6px; font-weight:800;">APK</span>
@@ -979,7 +977,6 @@
         </button>
     </div>
 
-    <!-- Top Header -->
     <div class="top-bar">
         <div class="brand-logo" onclick="switchPage('home')">
             <span class="brand-badge" id="app-logo-badge">TG</span>
@@ -994,25 +991,21 @@
         </div>
     </div>
 
-    <!-- Standalone Floating Pending Timer Pill -->
     <div id="floating-pending-pill" onclick="openPendingModal()">
         <span>● Pending Deposit Timer: <strong id="pill-pending-timer">30:00</strong></span>
         <span style="text-decoration:underline;">Open</span>
     </div>
 
-    <!-- Admin Floating Button -->
     <button id="admin-trigger-btn" onclick="switchPage('admin')">
         <i class="fa-solid fa-shield-halved"></i> ADMIN PANEL (OWNER CONTROL)
     </button>
 
-    <!-- Live Broadcast Banner Display -->
     <div id="live-broadcast-banner" style="display:none; margin: 12px 14px 0; padding: 12px; border-radius: 12px; background: var(--card-bg); border-left: 4px solid var(--primary);">
         <div style="font-size:0.72rem; color:var(--text-muted); margin-bottom:4px;"><i class="fa-solid fa-bullhorn"></i> Official Announcement</div>
         <div id="live-broadcast-text" style="font-weight:700; font-size:0.88rem;"></div>
         <img id="live-broadcast-img" src="" style="display:none; width:100%; border-radius:8px; margin-top:8px; max-height:160px; object-fit:cover;">
     </div>
 
-    <!-- ================= CASINO / HOME PAGE ================= -->
     <div id="page-home" class="page-section active">
         <div class="arena-graph-card" id="arena-graph-card" onclick="handleArenaCardTap()">
             <img class="arena-full-bg-logo" id="arena-full-bg-logo-img" src="" alt="Arena Logo">
@@ -1082,7 +1075,6 @@
         <div class="games-grid" id="games-list-grid"></div>
     </div>
 
-    <!-- ================= PROMOTIONS & SHAMO PAGE ================= -->
     <div id="page-promotions" class="page-section">
         <h2 style="margin-bottom:3px;">PROMOTIONS & SHAMO</h2>
         <p style="color:var(--text-muted); font-size:0.82rem; margin-bottom:14px;">Get rewards for playing games</p>
@@ -1143,7 +1135,6 @@
         </div>
     </div>
 
-    <!-- ================= DEPOSIT MONEY PAGE ================= -->
     <div id="page-deposit" class="page-section">
         <h2 style="margin-bottom:3px;"><i class="fa-solid fa-wallet" style="color:var(--primary);"></i> Deposit Money</h2>
         <p style="color:var(--text-muted); font-size:0.82rem; margin-bottom:12px;">Amount (ETB) * <span style="color:#9db2a5;">(50 - 10000 ብር)</span></p>
@@ -1213,7 +1204,6 @@
         </div>
     </div>
 
-    <!-- ================= CLEAN INVITE PAGE ================= -->
     <div id="page-invite" class="page-section">
         <h2 style="margin-bottom:10px;">Invite Friends</h2>
         <div class="deposit-box">
@@ -1226,7 +1216,6 @@
         </div>
     </div>
 
-    <!-- ================= STANDALONE WITHDRAW PAGE ================= -->
     <div id="page-withdraw" class="page-section">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <h2><i class="fa-solid fa-money-bill-transfer" style="color:var(--primary);"></i> Withdraw</h2>
@@ -1295,7 +1284,6 @@
         </div>
     </div>
 
-    <!-- ================= PROFILE, VIP & MY WALLET PAGE ================= -->
     <div id="page-profile" class="page-section">
         <div class="deposit-box" style="margin-bottom:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -1337,7 +1325,6 @@
         </div>
     </div>
 
-    <!-- ================= ADMIN PANEL ================= -->
     <div id="page-admin" class="page-section">
         <h2 style="margin-bottom:12px; color:#ff6b84;"><i class="fa-solid fa-crown"></i> True Games Admin Control</h2>
 
@@ -1540,7 +1527,6 @@
         </div>
     </div>
 
-    <!-- ================= PENDING / EXIT / WITHDRAW STATUS MODAL ================= -->
     <div id="tx-status-modal">
         <div class="tx-modal-card">
             <span class="pending-badge" id="tx-modal-badge">● PENDING</span>
@@ -1556,7 +1542,6 @@
         </div>
     </div>
 
-    <!-- ================= PLAYABLE CRASH / AVIATOR GAME MODAL ================= -->
     <div id="crash-game-modal">
         <div style="display:flex; justify-content:space-between; align-items:center;">
             <h3 id="active-game-title">✈️ Aviator</h3>
@@ -1579,7 +1564,6 @@
         </div>
     </div>
 
-    <!-- Bottom Navigation Bar -->
     <div class="bottom-nav">
         <div class="nav-item active" onclick="switchPage('home', this)">
             <i class="fa-solid fa-layer-group"></i>
@@ -1938,7 +1922,7 @@
             } catch (e) {}
         }
 
-        async function pullAdminStateFromServer() {
+        async function pullAdminStateFromServer(forceFromServer = false) {
             const dbSharedRaw = await readFromIDB(SHARED_ADMIN_KEY);
             const syncSharedRaw = readSyncStorage(SHARED_ADMIN_KEY, null);
             const dbShared = safeJsonParse(dbSharedRaw, null);
@@ -1947,7 +1931,7 @@
                 ? ((Number(dbShared.updatedAt || 0) >= Number(syncShared.updatedAt || 0)) ? dbShared : syncShared)
                 : (dbShared || syncShared);
 
-            if (bestLocalShared) {
+            if (bestLocalShared && !forceFromServer) {
                 applySharedAdminState(bestLocalShared);
             }
 
@@ -1959,11 +1943,13 @@
                 if (data && data.ok && data.state && Object.keys(data.state).length > 0) {
                     const srvTs = Number(data.state.updatedAt || 0);
                     const locTs = Number(bestLocalShared?.updatedAt || 0);
-                    if (locTs > srvTs && bestLocalShared) {
+                    if (locTs > srvTs && bestLocalShared && !forceFromServer) {
                         applySharedAdminState(bestLocalShared);
                         await pushAdminStateToServer();
                     } else {
+                        appConfig.updatedAt = Math.max(srvTs, Date.now());
                         applySharedAdminState(data.state);
+                        safeSaveStorage(SHARED_ADMIN_KEY, JSON.stringify(buildSharedAdminStateObject()));
                     }
                     return true;
                 } else if (bestLocalShared) {
@@ -2042,38 +2028,38 @@
             if (!countEl || !listEl) return;
 
             saveCurrentUserToLocalRegistry();
+            await pushCurrentUserToServer();
+
             let usersList = [];
 
             try {
                 const res = await fetch(`${SERVER_BASE_URL}/api/users`, { cache: "no-store" });
                 if (res.ok) {
                     const data = await res.json();
-                    if (data && Array.isArray(data.users)) {
+                    if (data && Array.isArray(data.users) && data.users.length > 0) {
                         usersList = data.users;
                     }
                 }
             } catch (e) {}
 
-            if (!usersList.length) {
-                const localMap = readLocalUsersMap();
-                usersList = Object.values(localMap);
+            const localMap = readLocalUsersMap();
+            const mergedMap = {};
+            usersList.forEach(u => {
+                if (u && u.id !== undefined) mergedMap[String(u.id)] = u;
+            });
+            Object.keys(localMap).forEach(k => {
+                if (!mergedMap[k]) mergedMap[k] = localMap[k];
+            });
+
+            const finalUsers = Object.values(mergedMap);
+            countEl.innerText = String(finalUsers.length);
+
+            if (!finalUsers.length) {
+                listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No users registered yet.</p>';
+                return;
             }
 
-            if (!usersList.length) {
-                usersList = [{
-                    id: String(currentUser.id),
-                    name: currentUser.name,
-                    balance: Number(currentUser.balance || 0),
-                    firstDepositDone: Boolean(currentUser.firstDepositDone),
-                    usedTxIds: currentUser.usedTxIds || [],
-                    shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
-                    activities: currentUser.profileActivities || []
-                }];
-            }
-
-            countEl.innerText = String(usersList.length);
-
-            listEl.innerHTML = usersList.map((u, idx) => {
+            listEl.innerHTML = finalUsers.map((u, idx) => {
                 const balNum = Number(u.balance ?? 0).toFixed(2);
                 const shamoDate = u.shamoLastClaimTs
                     ? new Date(Number(u.shamoLastClaimTs)).toLocaleString()
@@ -2223,7 +2209,7 @@
             }
 
             await Promise.all([
-                pullAdminStateFromServer(),
+                pullAdminStateFromServer(false),
                 pullCurrentUserFromServer()
             ]);
 
@@ -2850,7 +2836,7 @@
         }
 
         async function claimShamoByCode() {
-            await pullAdminStateFromServer();
+            await pullAdminStateFromServer(true);
             const enteredCode = document.getElementById('shamo-code-input').value.trim();
             const msgBox = document.getElementById('shamo-claim-msg');
             msgBox.style.display = 'block';
