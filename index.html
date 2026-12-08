@@ -55,13 +55,13 @@
             letter-spacing: 2px;
             text-transform: uppercase;
             color: #fff;
-            text-shadow: 0 0 15px #17d466, 0 0 32px #0ea64e, 3px 3px 0px #074722;
+            text-shadow: 0 0 15px #17d466, 0 0 32px #0ea64e, 0 6px 0 #063d1d;
             animation: spin3D 3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
             padding: 18px 22px;
             border: 3px solid #17d466;
             border-radius: 20px;
-            background: rgba(23, 212, 102, 0.14);
-            box-shadow: 0 0 40px rgba(23, 212, 102, 0.35);
+            background: linear-gradient(145deg, rgba(23, 212, 102, 0.24), rgba(6, 18, 11, 0.92));
+            box-shadow: 0 14px 0 #053318, 0 0 42px rgba(23, 212, 102, 0.4);
             display: flex;
             align-items: center;
             gap: 12px;
@@ -75,9 +75,9 @@
         }
 
         @keyframes spin3D {
-            0% { transform: perspective(600px) rotateY(0deg) scale(0.5); opacity: 0; }
-            50% { transform: perspective(600px) rotateY(360deg) scale(1.1); opacity: 1; }
-            100% { transform: perspective(600px) rotateY(720deg) scale(1); opacity: 1; }
+            0% { transform: perspective(700px) rotateY(0deg) scale(0.5); opacity: 0; }
+            50% { transform: perspective(700px) rotateY(360deg) scale(1.1); opacity: 1; }
+            100% { transform: perspective(700px) rotateY(720deg) scale(1); opacity: 1; }
         }
 
         .apk-strip {
@@ -102,6 +102,7 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            box-shadow: 0 3px 0 #07381b;
         }
 
         .top-bar {
@@ -139,6 +140,7 @@
             height: 38px;
             overflow: hidden;
             flex-shrink: 0;
+            box-shadow: 0 4px 0 #074722;
         }
 
         .brand-badge img {
@@ -152,12 +154,13 @@
             display: flex;
             align-items: center;
             gap: 7px;
-            background: var(--card-bg);
+            background: linear-gradient(180deg, #16211a 0%, var(--card-bg) 100%);
             padding: 6px 10px;
             border-radius: 10px;
             border: 1px solid var(--border-subtle);
             font-weight: 800;
             font-size: 0.85rem;
+            box-shadow: 0 3px 0 #060a08;
         }
 
         .btn-deposit-top {
@@ -169,6 +172,12 @@
             font-weight: 800;
             font-size: 0.82rem;
             cursor: pointer;
+            box-shadow: 0 4px 0 #074722;
+        }
+
+        .btn-deposit-top:active, .btn-primary:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #074722;
         }
 
         #floating-pending-pill {
@@ -198,7 +207,7 @@
             margin: 10px 14px 0;
             width: calc(100% - 28px);
             cursor: pointer;
-            box-shadow: 0 4px 15px rgba(255, 59, 92, 0.35);
+            box-shadow: 0 4px 0 #8a1c00, 0 6px 16px rgba(255, 59, 92, 0.35);
         }
 
         .page-section {
@@ -218,10 +227,10 @@
 
         .arena-graph-card {
             background: radial-gradient(circle at bottom left, #124225 0%, #07120b 80%);
-            border-radius: 16px;
+            border-radius: 18px;
             height: 185px;
             margin-bottom: 12px;
-            border: 1px solid #1f6e3f;
+            border: 1px solid #237c47;
             position: relative;
             overflow: hidden;
             cursor: pointer;
@@ -230,6 +239,8 @@
             justify-content: space-between;
             padding: 14px 16px;
             touch-action: pan-y;
+            transform: perspective(900px) rotateX(2deg);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
         }
 
         .arena-full-bg-logo {
@@ -283,7 +294,7 @@
             font-size: 2.35rem;
             font-weight: 900;
             color: #ffffff;
-            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85), 0 0 18px rgba(23, 212, 102, 0.75);
+            text-shadow: 0 4px 0 #07381b, 0 0 18px rgba(23, 212, 102, 0.75);
             line-height: 1.05;
         }
 
@@ -342,13 +353,21 @@
         }
 
         .quick-card {
-            background: var(--card-bg);
+            background: linear-gradient(180deg, #17221b 0%, var(--card-bg) 100%);
             border: 1px solid var(--border-subtle);
             border-radius: 12px;
             padding: 10px 6px;
             text-align: center;
             cursor: pointer;
             position: relative;
+            box-shadow: 0 5px 0 #070b08;
+            transform: perspective(700px) rotateX(3deg);
+            transition: transform 0.15s ease;
+        }
+
+        .quick-card:active {
+            transform: perspective(700px) rotateX(0deg) translateY(3px);
+            box-shadow: 0 2px 0 #070b08;
         }
 
         .quick-badge {
@@ -363,11 +382,15 @@
             border-radius: 5px;
         }
 
+        #admin-daily-promo-strip {
+            display: none;
+            margin-bottom: 14px;
+        }
+
         .promo-strip-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
-            margin-bottom: 14px;
         }
 
         .leaderboard-box {
@@ -376,6 +399,7 @@
             border-radius: 12px;
             padding: 10px;
             cursor: pointer;
+            box-shadow: 0 5px 0 #0c1229;
         }
 
         .timer-box {
@@ -384,6 +408,7 @@
             border-radius: 12px;
             padding: 10px;
             cursor: pointer;
+            box-shadow: 0 5px 0 #04120a;
         }
 
         .countdown-row {
@@ -438,6 +463,7 @@
             padding: 9px;
             border: 1px solid var(--border-subtle);
             flex-shrink: 0;
+            box-shadow: 0 4px 0 #070b08;
         }
 
         .category-tabs {
@@ -475,7 +501,7 @@
 
         .game-card {
             background: var(--card-bg);
-            border-radius: 14px;
+            border-radius: 15px;
             overflow: hidden;
             position: relative;
             aspect-ratio: 3/4;
@@ -484,12 +510,15 @@
             justify-content: flex-end;
             padding: 8px;
             cursor: pointer;
-            border: 1px solid var(--border-subtle);
-            transition: transform 0.15s;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transform: perspective(750px) rotateX(4deg);
+            box-shadow: 0 8px 0 #060907, 0 12px 18px rgba(0, 0, 0, 0.55);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
 
         .game-card:active {
-            transform: scale(0.96);
+            transform: perspective(750px) rotateX(0deg) translateY(4px) scale(0.97);
+            box-shadow: 0 3px 0 #060907;
         }
 
         .game-card-bg-img {
@@ -514,12 +543,13 @@
             position: absolute;
             top: 45%;
             left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 2.2rem;
+            transform: translate(-50%, -50%) translateZ(12px);
+            font-size: 2.35rem;
             z-index: 2;
             display: flex;
             align-items: center;
             justify-content: center;
+            filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7));
         }
 
         .game-card-title {
@@ -529,7 +559,7 @@
             text-align: center;
             text-transform: uppercase;
             z-index: 3;
-            background: rgba(0, 0, 0, 0.58);
+            background: rgba(0, 0, 0, 0.62);
             padding: 3px 5px;
             border-radius: 6px;
             text-shadow: 0 2px 4px rgba(0,0,0,0.9);
@@ -577,12 +607,13 @@
             gap: 10px;
             cursor: pointer;
             transition: all 0.2s;
+            box-shadow: 0 4px 0 #060a08;
         }
 
         .bank-option.selected {
             border-color: var(--primary);
             background: rgba(23, 212, 102, 0.14);
-            box-shadow: 0 0 12px rgba(23, 212, 102, 0.25);
+            box-shadow: 0 4px 0 #074722, 0 0 12px rgba(23, 212, 102, 0.25);
         }
 
         .bank-logo-box {
@@ -639,6 +670,7 @@
             font-size: 0.96rem;
             font-weight: 800;
             cursor: pointer;
+            box-shadow: 0 4px 0 #074722;
         }
 
         .btn-secondary {
@@ -649,6 +681,7 @@
             border-radius: 12px;
             font-weight: 700;
             cursor: pointer;
+            box-shadow: 0 3px 0 #060a08;
         }
 
         .deposit-box {
@@ -656,6 +689,7 @@
             border-radius: 16px;
             padding: 15px;
             border: 1px solid var(--border-subtle);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
         }
 
         .copy-box {
@@ -799,6 +833,8 @@
             position: relative;
             margin: 10px 0;
             overflow: hidden;
+            transform: perspective(900px) rotateX(2deg);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
         }
 
         #crash-canvas {
@@ -820,7 +856,7 @@
             font-size: 3rem;
             font-weight: 900;
             color: #fff;
-            text-shadow: 0 0 20px var(--primary);
+            text-shadow: 0 5px 0 #06381a, 0 0 22px var(--primary);
         }
 
         .admin-grid {
@@ -840,6 +876,7 @@
             font-size: 0.8rem;
             text-align: left;
             cursor: pointer;
+            box-shadow: 0 3px 0 #070b08;
         }
 
         .admin-tab-btn.active {
@@ -971,7 +1008,7 @@
             justify-content: center;
             font-size: 1.1rem;
             margin-top: -16px;
-            box-shadow: 0 4px 12px rgba(23, 212, 102, 0.45);
+            box-shadow: 0 5px 0 #074722, 0 6px 14px rgba(23, 212, 102, 0.45);
         }
     </style>
 </head>
@@ -1060,14 +1097,14 @@
             </div>
         </div>
 
-        <div class="promo-strip-grid">
+        <div id="admin-daily-promo-strip" class="promo-strip-grid">
             <div class="leaderboard-box" onclick="switchPage('promotions')">
-                <div style="font-size:0.78rem; font-weight:800;">Br 120,000</div>
-                <div style="font-size:0.68rem; color:#cbd5e1;">Daily Leaderboard</div>
-                <div style="font-size:0.68rem; color:#93c5fd; margin-top:4px;">+ 120,000 ETB 🏆</div>
+                <div style="font-size:0.78rem; font-weight:800;" id="home-lb-amount">120,000 ETB</div>
+                <div style="font-size:0.68rem; color:#cbd5e1;" id="home-lb-title">Daily Leaderboard</div>
+                <div style="font-size:0.68rem; color:#93c5fd; margin-top:4px;" id="home-lb-sub">+ 120,000 ETB 🏆</div>
             </div>
             <div class="timer-box" onclick="switchPage('promotions')">
-                <div style="font-size:0.7rem; font-weight:800; color:var(--primary);">የዕለቱ ስጦታ! 30,000 birr</div>
+                <div style="font-size:0.7rem; font-weight:800; color:var(--primary);" id="home-gift-title">የዕለቱ ስጦታ! 30,000 birr</div>
                 <div class="countdown-row">
                     <div class="cd-cell"><div class="cd-num" id="cd-hrs">07</div><div class="cd-lbl">Hours</div></div>
                     <div class="cd-cell"><div class="cd-num" id="cd-min">52</div><div class="cd-lbl">Min</div></div>
@@ -1484,7 +1521,16 @@
 
             <h4 style="margin-bottom:8px;">First Deposit Bonus (%)</h4>
             <input type="number" id="admin-first-dep-bonus" class="form-input" value="25">
-            <button class="btn-secondary" style="width:100%;" onclick="saveBonusSettings()">Update Deposit Bonus</button>
+            <button class="btn-secondary" style="width:100%; margin-bottom:16px;" onclick="saveBonusSettings()">Update Deposit Bonus</button>
+
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-trophy" style="color:#f5c84c;"></i> Daily Leaderboard & Daily Gift Cards (Home)</h4>
+            <input type="text" id="admin-lb-amount" class="form-input" placeholder="Leaderboard Amount (e.g. 120,000 ETB)">
+            <input type="text" id="admin-lb-title" class="form-input" placeholder="Leaderboard Title (e.g. Daily Leaderboard)">
+            <input type="text" id="admin-gift-title" class="form-input" placeholder="Daily Gift Text (e.g. የዕለቱ ስጦታ! 30,000 birr)">
+            <div style="display:flex; gap:8px;">
+                <button class="btn-primary" onclick="saveDailyPromoCards(true)">+ Add / Show on Home</button>
+                <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="saveDailyPromoCards(false)">Hide / Remove</button>
+            </div>
         </div>
 
         <div id="admin-tab-theme" class="admin-subpanel">
@@ -1734,12 +1780,6 @@
             { method: 'CBE', account: '1000406976843', holder: 'Amanuel', logoClass: 'logo-cbe', badge: 'CBE', selected: false }
         ];
 
-        const INITIAL_BIG_WINS = [
-            { game: 'Aviator • x4.55', amount: 'Br 4,010', user: '0912****48' },
-            { game: 'Fast Keno', amount: 'Br 10,000', user: '0911****19' },
-            { game: 'Mines Pro', amount: 'Br 43.5k', user: 'irrele****' }
-        ];
-
         const savedAccInit = safeJsonParse(readSyncStorage(ACC_STORAGE_KEY, null), null);
         const tgUserObj = tg.initDataUnsafe?.user;
         const resolvedName = tgUserObj
@@ -1773,7 +1813,11 @@
             bankLogos: {},
             gamesList: DEFAULT_GAMES,
             depBanksList: DEFAULT_DEP_BANKS,
-            bigWins: INITIAL_BIG_WINS,
+            bigWins: [],
+            showDailyPromoCards: false,
+            lbAmount: '120,000 ETB',
+            lbTitle: 'Daily Leaderboard',
+            giftTitle: 'የዕለቱ ስጦታ! 30,000 birr',
             broadcast: null,
             withdrawRequests: [],
             subAdmins: [],
@@ -1801,7 +1845,11 @@
                 bankLogos: appConfig.bankLogos || {},
                 gamesList: appConfig.gamesList || DEFAULT_GAMES,
                 depBanksList: appConfig.depBanksList || DEFAULT_DEP_BANKS,
-                bigWins: appConfig.bigWins || INITIAL_BIG_WINS,
+                bigWins: Array.isArray(appConfig.bigWins) ? appConfig.bigWins : [],
+                showDailyPromoCards: Boolean(appConfig.showDailyPromoCards),
+                lbAmount: appConfig.lbAmount || '120,000 ETB',
+                lbTitle: appConfig.lbTitle || 'Daily Leaderboard',
+                giftTitle: appConfig.giftTitle || 'የዕለቱ ስጦታ! 30,000 birr',
                 broadcast: appConfig.broadcast || null,
                 withdrawRequests: appConfig.withdrawRequests || [],
                 subAdmins: appConfig.subAdmins || [],
@@ -1830,7 +1878,11 @@
                 bankLogos: (stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : {},
                 gamesList: Array.isArray(stateObj.gamesList) ? stateObj.gamesList : DEFAULT_GAMES,
                 depBanksList: Array.isArray(stateObj.depBanksList) ? stateObj.depBanksList : DEFAULT_DEP_BANKS,
-                bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : INITIAL_BIG_WINS,
+                bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : [],
+                showDailyPromoCards: Boolean(stateObj.showDailyPromoCards),
+                lbAmount: stateObj.lbAmount || '120,000 ETB',
+                lbTitle: stateObj.lbTitle || 'Daily Leaderboard',
+                giftTitle: stateObj.giftTitle || 'የዕለቱ ስጦታ! 30,000 birr',
                 withdrawRequests: Array.isArray(stateObj.withdrawRequests) ? stateObj.withdrawRequests : [],
                 subAdmins: Array.isArray(stateObj.subAdmins) ? stateObj.subAdmins : []
             };
@@ -2068,6 +2120,7 @@
             refreshBalanceUI();
             renderGamesGrid();
             renderDepositBanksGrid();
+            renderDailyPromoCards();
             renderRecentBigWins();
             restoreSavedBroadcast();
             syncAllLogosAndTheme(!isAdminFormFieldFocused());
@@ -2126,6 +2179,36 @@
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
+        function renderDailyPromoCards() {
+            const strip = document.getElementById('admin-daily-promo-strip');
+            if (!strip) return;
+            strip.style.display = appConfig.showDailyPromoCards ? 'grid' : 'none';
+            document.getElementById('home-lb-amount').innerText = appConfig.lbAmount || '120,000 ETB';
+            document.getElementById('home-lb-title').innerText = appConfig.lbTitle || 'Daily Leaderboard';
+            document.getElementById('home-lb-sub').innerText = `+ ${appConfig.lbAmount || '120,000 ETB'} 🏆`;
+            document.getElementById('home-gift-title').innerText = appConfig.giftTitle || 'የዕለቱ ስጦታ! 30,000 birr';
+        }
+
+        async function saveDailyPromoCards(showCards) {
+            if (showCards) {
+                const lbAmt = document.getElementById('admin-lb-amount').value.trim();
+                const lbTit = document.getElementById('admin-lb-title').value.trim();
+                const giftTit = document.getElementById('admin-gift-title').value.trim();
+                if (lbAmt) appConfig.lbAmount = lbAmt;
+                if (lbTit) appConfig.lbTitle = lbTit;
+                if (giftTit) appConfig.giftTitle = giftTit;
+            }
+            appConfig.showDailyPromoCards = Boolean(showCards);
+            renderDailyPromoCards();
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(
+                syncRes.ok
+                    ? (showCards ? "✅ Daily Leaderboard & Gift card added & synced to all members!" : "✅ Daily Leaderboard & Gift card hidden for all members!")
+                    : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`,
+                syncRes.ok
+            );
+        }
+
         function renderGamesGrid() {
             const grid = document.getElementById('games-list-grid');
             if (!grid) return;
@@ -2180,6 +2263,10 @@
         function renderRecentBigWins() {
             const wrap = document.getElementById('recent-big-wins-list');
             if (!wrap) return;
+            if (!Array.isArray(appConfig.bigWins) || appConfig.bigWins.length === 0) {
+                wrap.innerHTML = '<div class="winner-card" style="min-width:100%; text-align:center; color:var(--text-muted);">No real wins recorded yet. Cashout in any game to appear here.</div>';
+                return;
+            }
             wrap.innerHTML = appConfig.bigWins.map(w => `
                 <div class="winner-card">
                     <div style="font-size:0.7rem; color:var(--text-muted);">${w.game}</div>
@@ -2199,7 +2286,7 @@
                 user: maskedId
             });
             appConfig.bigWins = appConfig.bigWins.slice(0, 12);
-            await persistAllStateNow(false);
+            await persistAllStateNow(true);
             renderRecentBigWins();
         }
 
@@ -2330,9 +2417,15 @@
                 const sc = document.getElementById('admin-shamo-code');
                 const sa = document.getElementById('admin-shamo-amount');
                 const sm = document.getElementById('admin-shamo-minutes');
+                const lba = document.getElementById('admin-lb-amount');
+                const lbt = document.getElementById('admin-lb-title');
+                const gt = document.getElementById('admin-gift-title');
                 if (sc) sc.value = appConfig.shamoCode;
                 if (sa) sa.value = appConfig.shamoAmount;
                 if (sm) sm.value = appConfig.shamoMinutes;
+                if (lba) lba.value = appConfig.lbAmount;
+                if (lbt) lbt.value = appConfig.lbTitle;
+                if (gt) gt.value = appConfig.giftTitle;
             }
             document.getElementById('shamo-reward-label').innerText = `+${appConfig.shamoAmount} ETB`;
 
