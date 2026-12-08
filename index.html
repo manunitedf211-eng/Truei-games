@@ -1612,7 +1612,7 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        const SERVER_BASE_URL = "https://truei-games.onrender.com";
+        const SERVER_BASE_URL = "https://truei-games-2.onrender.com";
         const OWNER_IDS = [8319043148, 8797798511];
         const SUPPORT_USERNAME = "aman_orginall_1";
 
@@ -1685,7 +1685,7 @@
             }
         }
 
-        function compressImageFileToDataUrl(file, maxSize = 320, quality = 0.65, onLoaded) {
+        function compressImageFileToDataUrl(file, maxSize = 260, quality = 0.6, onLoaded) {
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(evt) {
@@ -3314,7 +3314,7 @@
 
         function previewSingleGameLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 320, 0.65, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 260, 0.6, (dataUrl, fileName) => {
                 pendingSingleGameLogoDataUrl = dataUrl;
                 document.getElementById('single-game-logo-img').src = dataUrl;
                 document.getElementById('single-game-logo-status').innerText = `Ready: ${fileName}`;
@@ -3369,7 +3369,7 @@
 
         function previewArenaLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 420, 0.65, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 360, 0.6, (dataUrl, fileName) => {
                 pendingArenaLogoDataUrl = dataUrl;
                 document.getElementById('arena-logo-preview-img').src = dataUrl;
                 document.getElementById('arena-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3407,7 +3407,7 @@
 
         function previewEntryLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 260, 0.65, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 220, 0.6, (dataUrl, fileName) => {
                 pendingEntryLogoDataUrl = dataUrl;
                 document.getElementById('entry-logo-preview-img').src = dataUrl;
                 document.getElementById('entry-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3440,7 +3440,7 @@
 
         function previewHeaderLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 200, 0.65, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 180, 0.6, (dataUrl, fileName) => {
                 pendingHeaderLogoDataUrl = dataUrl;
                 document.getElementById('header-logo-preview-img').src = dataUrl;
                 document.getElementById('header-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3547,7 +3547,7 @@
 
         function previewBankLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 200, 0.65, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 180, 0.6, (dataUrl, fileName) => {
                 pendingBankLogoDataUrl = dataUrl;
                 document.getElementById('bank-logo-preview-img').src = dataUrl;
                 document.getElementById('bank-logo-preview-status').innerText = `Ready: ${fileName}`;
