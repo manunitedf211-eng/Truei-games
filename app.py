@@ -26,9 +26,7 @@ def default_db():
 def load_db():
     with db_lock:
         if not os.path.exists(DB_FILE):
-            data = default_db()
-            save_db_unlocked(data)
-            return data
+            return default_db()
         try:
             with open(DB_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
@@ -44,6 +42,9 @@ def load_db():
 
 
 def save_db_unlocked(data):
+    parent_dir = os.path.dirname(os.path.abspath(DB_FILE))
+    if parent_dir and not os.path.exists(parent_dir):
+        os.makedirs(parent_dir, exist_ok=True)
     tmp_file = f"{DB_FILE}.tmp"
     with open(tmp_file, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -99,20 +100,7 @@ def user_record(user_id):
     if request.method == "GET":
         existing = users.get(uid_str)
         if not existing:
-            existing = {
-                "id": uid_str,
-                "name": f"Player_{uid_str[-4:]}" if len(uid_str) >= 4 else f"Player_{uid_str}",
-                "joinedAt": now_ms(),
-                "lastSeenAt": now_ms(),
-                "balance": 10.0,
-                "firstDepositDone": False,
-                "usedTxIds": [],
-                "shamoLastClaimTs": 0,
-                "activities": []
-            }
-            users[uid_str] = existing
-            db["users"] = users
-            save_db(db)
+            return jsonify({"ok": True, "user": None})
         return jsonify({"ok": True, "user": existing})
 
     payload = request.get_json(silent=True) or {}
