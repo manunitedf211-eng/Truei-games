@@ -1432,7 +1432,7 @@
             <select id="gc-select-game" class="form-input" onchange="refreshSelectedGameLogoBadge()"></select>
 
             <label style="font-size:0.8rem; color:var(--primary); font-weight:700; display:block; margin-bottom:6px;">
-                Individual Game Logo (Full-Bleed Edge-to-Edge Cover):
+                Individual Game Logo (Synced to All Members):
             </label>
             <input type="file" id="admin-game-logo-file" accept="image/*" class="form-input" onchange="previewSingleGameLogo(this)">
             <div id="single-game-logo-preview" class="logo-preview-chip">
@@ -1440,7 +1440,10 @@
                 <span id="single-game-logo-status" style="font-size:0.76rem; color:var(--primary); font-weight:700;">New image ready</span>
             </div>
             <div id="game-logo-saved-indicator" style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;"></div>
-            <button class="btn-primary" style="margin-bottom:16px;" onclick="applySingleGameLogo()">Apply Logo to Selected Game Only</button>
+            <div style="display:flex; gap:8px; margin-bottom:16px;">
+                <button class="btn-primary" onclick="applySingleGameLogo()">Apply Logo to All Members</button>
+                <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="removeSingleGameLogo()">Remove Logo</button>
+            </div>
 
             <label style="font-size:0.8rem; color:var(--text-muted);">Injector Code (Custom Logic / RTP / Multiplier Script):</label>
             <textarea id="gc-injector-code" class="form-input" rows="3" placeholder="Paste injector code e.g. { rtp: 96, maxCrash: 15.5 }"></textarea>
@@ -1621,7 +1624,7 @@
 
         function notifyUser(msg, isSuccess = true) {
             const banner = document.getElementById('admin-status-banner');
-            if (banner && document.getElementById('page-admin').classList.contains('active')) {
+            if (banner) {
                 banner.style.display = 'block';
                 banner.className = `alert-msg ${isSuccess ? 'alert-success' : 'alert-error'}`;
                 banner.innerText = msg;
@@ -1639,12 +1642,13 @@
             if (tgId) return String(tgId);
             const urlId = new URLSearchParams(window.location.search).get('uid');
             if (urlId) return String(urlId);
-            let tabId = sessionStorage.getItem('tg_active_account_id');
-            if (!tabId) {
-                tabId = String(Math.floor(100000000 + Math.random() * 900000000));
-                sessionStorage.setItem('tg_active_account_id', tabId);
+            let savedId = localStorage.getItem('tg_persisted_account_id') || sessionStorage.getItem('tg_active_account_id');
+            if (!savedId) {
+                savedId = String(Math.floor(100000000 + Math.random() * 900000000));
             }
-            return tabId;
+            try { localStorage.setItem('tg_persisted_account_id', savedId); } catch (e) {}
+            try { sessionStorage.setItem('tg_active_account_id', savedId); } catch (e) {}
+            return savedId;
         }
 
         const ACTIVE_UID = resolveActiveAccountId();
@@ -1681,7 +1685,7 @@
             }
         }
 
-        function compressImageFileToDataUrl(file, maxSize, quality, onLoaded) {
+        function compressImageFileToDataUrl(file, maxSize = 320, quality = 0.65, onLoaded) {
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(evt) {
@@ -1836,14 +1840,33 @@
         async function pushAdminStateToServer() {
             appConfig.updatedAt = Date.now();
             const payloadObj = buildSharedAdminStateObject();
-            lastAdminStateSignature = JSON.stringify(payloadObj);
+            const serialized = JSON.stringify(payloadObj);
+            lastAdminStateSignature = serialized;
+
             try {
-                await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, {
+                const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ state: payloadObj })
+                    body: JSON.stringify({ ok: true, state: payloadObj, ...payloadObj })
                 }, 25000);
-            } catch (e) {}
+                if (!res.ok) {
+                    return { ok: false, error: `HTTP ${res.status}` };
+                }
+                return { ok: true };
+            } catch (e) {
+                return { ok: false, error: e.message || 'Network error' };
+            }
+        }
+
+        function extractAdminStateFromResponse(data) {
+            if (!data || typeof data !== 'object') return null;
+            if (data.state && typeof data.state === 'object' && Object.keys(data.state).length > 0) return data.state;
+            if (data.data && typeof data.data === 'object' && Object.keys(data.data).length > 0) {
+                if (data.data.state && typeof data.data.state === 'object') return data.data.state;
+                if (data.data.gamesList || data.data.gameLogos || data.data.appName) return data.data;
+            }
+            if (data.gamesList || data.gameLogos || data.appName || data.arenaLogos) return data;
+            return null;
         }
 
         async function pullAdminStateFromServer() {
@@ -1851,8 +1874,9 @@
                 const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state?t=${Date.now()}`, { cache: "no-store" }, 25000);
                 if (!res.ok) return { ok: false, changed: false };
                 const data = await res.json();
-                if (data && data.ok && data.state && Object.keys(data.state).length > 0) {
-                    const changed = applySharedAdminState(data.state);
+                const extracted = extractAdminStateFromResponse(data);
+                if (extracted && Object.keys(extracted).length > 0) {
+                    const changed = applySharedAdminState(extracted);
                     return { ok: true, changed };
                 }
             } catch (e) {}
@@ -1866,7 +1890,9 @@
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         id: currentUser.id,
+                        uid: currentUser.id,
                         name: currentUser.name,
+                        registered: true,
                         joinedAt: Number(currentUser.joinedAt || Date.now()),
                         lastSeenAt: Date.now(),
                         balance: Number(currentUser.balance || 0),
@@ -1884,8 +1910,8 @@
                 const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(String(currentUser.id))}?t=${Date.now()}`, { cache: "no-store" }, 25000);
                 if (!res.ok) return false;
                 const data = await res.json();
-                if (data && data.ok && data.user) {
-                    const srv = data.user;
+                const srv = data?.user || (data?.data && data.data.id ? data.data : null);
+                if (srv) {
                     currentUser.name = srv.name || currentUser.name;
                     if (srv.joinedAt) currentUser.joinedAt = Number(srv.joinedAt);
                     if (typeof srv.balance === 'number') {
@@ -1916,6 +1942,20 @@
             await persistAllStateNow(false);
         }
 
+        function extractUsersArrayFromResponse(data) {
+            if (Array.isArray(data)) return data;
+            if (Array.isArray(data?.users)) return data.users;
+            if (Array.isArray(data?.data)) return data.data;
+            if (Array.isArray(data?.members)) return data.members;
+            if (data && typeof data === 'object') {
+                const objMap = data.users || data.data;
+                if (objMap && typeof objMap === 'object' && !Array.isArray(objMap)) {
+                    return Object.entries(objMap).map(([k, v]) => ({ id: k, ...(v || {}) }));
+                }
+            }
+            return [];
+        }
+
         async function loadRealUsersStatics() {
             const countEl = document.getElementById('stat-total-users');
             const listEl = document.getElementById('admin-real-users-list');
@@ -1926,27 +1966,27 @@
             try {
                 const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/users?t=${Date.now()}`, { cache: "no-store" }, 25000);
                 if (!res.ok) {
-                    listEl.innerHTML = '<p style="font-size:0.78rem; color:#ff6b84;">Database connection failed. Tap Refresh Users.</p>';
+                    listEl.innerHTML = `<p style="font-size:0.78rem; color:#ff6b84;">Render API error (${res.status}). Tap Refresh Users.</p>`;
                     return;
                 }
                 const data = await res.json();
-                const rawUsers = Array.isArray(data?.users) ? data.users : [];
+                const rawUsers = extractUsersArrayFromResponse(data);
                 countEl.innerText = String(rawUsers.length);
 
                 if (!rawUsers.length) {
-                    listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No users found in database.</p>';
+                    listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No users returned from Render DB yet.</p>';
                     return;
                 }
 
-                // Show newest / most recently registered or active members first
                 const usersList = [...rawUsers].sort((a, b) => {
-                    const tA = Number(a.joinedAt || a.lastSeenAt || a.updatedAt || 0);
-                    const tB = Number(b.joinedAt || b.lastSeenAt || b.updatedAt || 0);
+                    const tA = Number(a.joinedAt || a.createdAt || a.lastSeenAt || a.updatedAt || 0);
+                    const tB = Number(b.joinedAt || b.createdAt || b.lastSeenAt || b.updatedAt || 0);
                     return tB - tA;
                 });
 
                 const nowTs = Date.now();
                 listEl.innerHTML = usersList.map((u, idx) => {
+                    const uidVal = u.id || u.uid || `User_${idx + 1}`;
                     const balNum = Number(u.balance ?? 0).toFixed(2);
                     const regTs = Number(u.joinedAt || u.createdAt || u.lastSeenAt || 0);
                     const isNew = regTs > 0 && (nowTs - regTs) < (24 * 60 * 60 * 1000);
@@ -1962,7 +2002,7 @@
                             <div style="display:flex; justify-content:space-between; align-items:center;">
                                 <div>
                                     <strong>${u.name || 'Player'}</strong>${isNew ? '<span class="new-member-badge">NEW</span>' : ''}
-                                    <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${u.id} • ${regStr}</div>
+                                    <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${uidVal} • ${regStr}</div>
                                 </div>
                                 <div style="text-align:right;">
                                     <span style="color:var(--primary); font-weight:800;">ETB ${balNum}</span>
@@ -1970,7 +2010,7 @@
                                 </div>
                             </div>
                             <div class="user-stat-details">
-                                <div><strong>User ID:</strong> ${u.id}</div>
+                                <div><strong>User ID:</strong> ${uidVal}</div>
                                 <div><strong>Name:</strong> ${u.name || 'Player'}</div>
                                 <div><strong>Balance:</strong> ETB ${balNum}</div>
                                 <div><strong>Registered:</strong> ${regStr}</div>
@@ -1983,7 +2023,7 @@
                     `;
                 }).join('');
             } catch (e) {
-                listEl.innerHTML = '<p style="font-size:0.78rem; color:#ff6b84;">Database unreachable. Tap Refresh Users.</p>';
+                listEl.innerHTML = '<p style="font-size:0.78rem; color:#ff6b84;">Render unreachable or waking up. Tap Refresh Users.</p>';
             }
         }
 
@@ -2009,7 +2049,8 @@
             if (syncAdminToServer) {
                 tasks.push(pushAdminStateToServer());
             }
-            await Promise.all(tasks);
+            const results = await Promise.all(tasks);
+            return syncAdminToServer ? results[1] : { ok: true };
         }
 
         function isAdminFormFieldFocused() {
@@ -2530,6 +2571,7 @@
             startCountdownTimer();
             startArenaLiveGraph();
 
+            await pushCurrentUserToServer();
             await syncFromDatabase();
 
             setInterval(async () => {
@@ -3253,10 +3295,10 @@
                 icon: '🎮',
                 bg: 'linear-gradient(180deg, #163d28 0%, var(--card-bg) 100%)'
             });
-            await persistAllStateNow(true);
-            document.getElementById('admin-add-game-name').value = '';
             renderGamesGrid();
-            notifyUser(`✅ ${name} added & synced to all members!`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ ${name} added & synced to all members!` : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
+            document.getElementById('admin-add-game-name').value = '';
         }
 
         async function adminDeleteSelectedGame() {
@@ -3265,14 +3307,14 @@
             appConfig.gamesList = appConfig.gamesList.filter(g => g.key !== key);
             delete appConfig.gameLogos[key];
             delete appConfig.gameInjectors[key];
-            await persistAllStateNow(true);
             renderGamesGrid();
-            notifyUser(`✅ ${selectedName} deleted & synced to all members!`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ ${selectedName} deleted & synced to all members!` : `⚠️ Deleted locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         function previewSingleGameLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 480, 0.78, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 320, 0.65, (dataUrl, fileName) => {
                 pendingSingleGameLogoDataUrl = dataUrl;
                 document.getElementById('single-game-logo-img').src = dataUrl;
                 document.getElementById('single-game-logo-status').innerText = `Ready: ${fileName}`;
@@ -3287,13 +3329,29 @@
                 return notifyUser("Choose a new logo image for this game first.", false);
             }
             appConfig.gameLogos[key] = pendingSingleGameLogoDataUrl;
-            await persistAllStateNow(true);
-
             pendingSingleGameLogoDataUrl = '';
             document.getElementById('admin-game-logo-file').value = '';
             document.getElementById('single-game-logo-preview').style.display = 'none';
             renderGamesGrid();
-            notifyUser(`✅ Full-cover logo saved & synced for "${gameName}"!`);
+            refreshSelectedGameLogoBadge();
+
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(
+                syncRes.ok
+                    ? `✅ "${gameName}" logo saved & synced to ALL members!`
+                    : `⚠️ Logo applied here, but Render sync failed (${syncRes.error}). Check Render URL/server.`,
+                syncRes.ok
+            );
+        }
+
+        async function removeSingleGameLogo() {
+            const gameName = document.getElementById('gc-select-game').value;
+            const key = gameName.toLowerCase();
+            delete appConfig.gameLogos[key];
+            renderGamesGrid();
+            refreshSelectedGameLogoBadge();
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ "${gameName}" custom logo removed for all members!` : `⚠️ Removed locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function applyGameInjector() {
@@ -3303,16 +3361,15 @@
             if (!code) return notifyUser("Paste injector code first.", false);
 
             appConfig.gameInjectors[key] = code;
-            await persistAllStateNow(true);
-
             document.getElementById('gc-injector-code').value = '';
             refreshSelectedGameLogoBadge();
-            notifyUser(`✅ Injector saved & synced for ${game}!`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ Injector saved & synced for ${game}!` : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         function previewArenaLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 640, 0.78, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 420, 0.65, (dataUrl, fileName) => {
                 pendingArenaLogoDataUrl = dataUrl;
                 document.getElementById('arena-logo-preview-img').src = dataUrl;
                 document.getElementById('arena-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3324,13 +3381,12 @@
             if (!pendingArenaLogoDataUrl) return notifyUser("Choose a logo for the 2x graph first.", false);
             appConfig.arenaLogos.push(pendingArenaLogoDataUrl);
             appConfig.arenaLogoIndex = appConfig.arenaLogos.length - 1;
-            await persistAllStateNow(true);
-
             pendingArenaLogoDataUrl = '';
             document.getElementById('admin-arena-logo-file').value = '';
             document.getElementById('arena-logo-preview-box').style.display = 'none';
             renderArenaFullCoverLogo();
-            notifyUser(`✅ Full-cover logo #${appConfig.arenaLogos.length} saved & synced!`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ Full-cover logo #${appConfig.arenaLogos.length} saved & synced to all members!` : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function deleteArenaGraphLogo() {
@@ -3341,18 +3397,17 @@
             if (appConfig.arenaLogoIndex >= appConfig.arenaLogos.length) {
                 appConfig.arenaLogoIndex = 0;
             }
-            await persistAllStateNow(true);
-
             pendingArenaLogoDataUrl = '';
             document.getElementById('admin-arena-logo-file').value = '';
             document.getElementById('arena-logo-preview-box').style.display = 'none';
             renderArenaFullCoverLogo();
-            notifyUser("✅ Active 2x Graph logo deleted & synced!");
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ Active 2x Graph logo deleted & synced to all members!" : `⚠️ Deleted locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         function previewEntryLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 360, 0.78, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 260, 0.65, (dataUrl, fileName) => {
                 pendingEntryLogoDataUrl = dataUrl;
                 document.getElementById('entry-logo-preview-img').src = dataUrl;
                 document.getElementById('entry-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3365,28 +3420,27 @@
                 return notifyUser("Choose a new entry splash logo first.", false);
             }
             appConfig.entryLogoUrl = pendingEntryLogoDataUrl;
-            await persistAllStateNow(true);
-            syncAllLogosAndTheme();
-
             pendingEntryLogoDataUrl = '';
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
-            notifyUser("✅ Entry splash logo saved & synced!");
+            syncAllLogosAndTheme();
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ Entry splash logo saved & synced to all members!" : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function deleteEntrySplashLogo() {
             appConfig.entryLogoUrl = '';
             pendingEntryLogoDataUrl = '';
-            await persistAllStateNow(true);
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
             syncAllLogosAndTheme();
-            notifyUser("✅ Pre-entry splash logo deleted & synced!");
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ Pre-entry splash logo deleted & synced to all members!" : `⚠️ Deleted locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         function previewHeaderLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 260, 0.78, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 200, 0.65, (dataUrl, fileName) => {
                 pendingHeaderLogoDataUrl = dataUrl;
                 document.getElementById('header-logo-preview-img').src = dataUrl;
                 document.getElementById('header-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3410,19 +3464,19 @@
                 appConfig.badgeText = badgeText;
                 appConfig.headerLogoUrl = '';
             }
-            await persistAllStateNow(true);
             syncAllLogosAndTheme();
-            notifyUser("✅ Inside-app header saved & synced to all members!");
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ Inside-app header saved & synced to all members!" : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function deleteHeaderLogo() {
             appConfig.headerLogoUrl = '';
             pendingHeaderLogoDataUrl = '';
-            await persistAllStateNow(true);
             document.getElementById('admin-header-logo-file').value = '';
             document.getElementById('header-logo-preview-box').style.display = 'none';
             syncAllLogosAndTheme();
-            notifyUser("✅ Inside-app header logo deleted & synced!");
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ Inside-app header logo deleted & synced to all members!" : `⚠️ Deleted locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function saveShamoAdminSettings() {
@@ -3434,9 +3488,9 @@
             appConfig.shamoCode = code;
             appConfig.shamoAmount = amt;
             appConfig.shamoMinutes = mins;
-            await persistAllStateNow(true);
             document.getElementById('shamo-reward-label').innerText = `+${amt} ETB`;
-            notifyUser(`✅ Shamo saved & synced: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ Shamo saved & synced to all members!` : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function addSubAdminWithPermissions() {
@@ -3458,16 +3512,16 @@
                 appConfig.subAdmins.push({ id: uid, perms });
             }
 
-            await persistAllStateNow(true);
             document.getElementById('new-admin-uid').value = '';
             renderSubAdminsList();
-            notifyUser(`✅ Admin ${uid} saved & synced!`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ Admin ${uid} saved & synced!` : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function removeSubAdmin(uid) {
             appConfig.subAdmins = appConfig.subAdmins.filter(a => Number(a.id) !== Number(uid));
-            await persistAllStateNow(true);
             renderSubAdminsList();
+            await persistAllStateNow(true);
         }
 
         function renderSubAdminsList() {
@@ -3493,7 +3547,7 @@
 
         function previewBankLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 240, 0.78, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 200, 0.65, (dataUrl, fileName) => {
                 pendingBankLogoDataUrl = dataUrl;
                 document.getElementById('bank-logo-preview-img').src = dataUrl;
                 document.getElementById('bank-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3505,12 +3559,11 @@
             const targetBank = document.getElementById('admin-bank-logo-target').value;
             if (!pendingBankLogoDataUrl) return notifyUser("Select a new bank logo image from gallery first.", false);
             applyBankLogoEverywhere(targetBank, pendingBankLogoDataUrl);
-            await persistAllStateNow(true);
-
             pendingBankLogoDataUrl = '';
             document.getElementById('admin-bank-logo-file').value = '';
             document.getElementById('bank-logo-preview-box').style.display = 'none';
-            notifyUser(`✅ ${targetBank.toUpperCase()} logo saved & synced to all members!`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ ${targetBank.toUpperCase()} logo saved & synced to all members!` : `⚠️ Applied locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function sendAdminBroadcast() {
@@ -3520,9 +3573,9 @@
             if (!msg) return notifyUser("Write a message first.", false);
 
             appConfig.broadcast = { msg, color, photo };
-            await persistAllStateNow(true);
             restoreSavedBroadcast();
-            notifyUser("✅ Broadcast saved & sent to all customers!");
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ Broadcast saved & sent to all customers!" : `⚠️ Shown locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function adminAdjustBalance(type) {
@@ -3545,8 +3598,9 @@
                 const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/user/${encodeURIComponent(uidKey)}?t=${Date.now()}`, { cache: "no-store" }, 25000);
                 if (res.ok) {
                     const data = await res.json();
-                    if (data && data.user) {
-                        targetRecord = { ...targetRecord, ...data.user };
+                    const srvUser = data?.user || (data?.data && data.data.id ? data.data : null);
+                    if (srvUser) {
+                        targetRecord = { ...targetRecord, ...srvUser };
                     }
                 }
             } catch (e) {}
@@ -3588,16 +3642,16 @@
             const mult = parseFloat(document.getElementById('admin-next-crash').value);
             if (!mult || mult < 1.01) return notifyUser("Enter a valid multiplier >= 1.01", false);
             appConfig.forcedCrash = mult;
-            await persistAllStateNow(true);
             document.getElementById('crash-mode-display').innerText = `Locked @ ${mult}x`;
-            notifyUser(`✅ Next Aviator round locked & synced to crash at ${mult}x`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ Next Aviator round locked & synced to crash at ${mult}x` : `⚠️ Locked locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function saveBonusSettings() {
             appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
-            await persistAllStateNow(true);
             syncAllLogosAndTheme();
-            notifyUser("✅ First deposit bonus percentage saved & synced!");
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ First deposit bonus percentage saved & synced!" : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function addNewDepositMethod() {
@@ -3614,9 +3668,9 @@
                 badge: bank.substring(0, 2).toUpperCase(),
                 selected: false
             });
-            await persistAllStateNow(true);
             renderDepositBanksGrid();
-            notifyUser(`✅ ${bank} added & synced to all members!`);
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ ${bank} added & synced to all members!` : `⚠️ Added locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function removeDepositMethodByName() {
@@ -3625,9 +3679,9 @@
             const beforeLen = appConfig.depBanksList.length;
             appConfig.depBanksList = appConfig.depBanksList.filter(b => b.method.toLowerCase() !== bank);
             if (appConfig.depBanksList.length < beforeLen) {
-                await persistAllStateNow(true);
                 renderDepositBanksGrid();
-                notifyUser(`✅ ${bank.toUpperCase()} removed & synced!`);
+                const syncRes = await persistAllStateNow(true);
+                notifyUser(syncRes.ok ? `✅ ${bank.toUpperCase()} removed & synced!` : `⚠️ Removed locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
             } else {
                 notifyUser("❌ Bank method not found.", false);
             }
@@ -3636,9 +3690,9 @@
         async function changeCasinoColor() {
             const color = document.getElementById('casino-bg-picker').value;
             appConfig.arenaColor = color;
-            await persistAllStateNow(true);
             syncAllLogosAndTheme();
-            notifyUser("✅ Casino arena color saved & synced!");
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? "✅ Casino arena color saved & synced!" : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function redeemPromoPrompt() {
