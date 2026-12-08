@@ -878,6 +878,24 @@
             cursor: pointer;
         }
 
+        .user-stat-card.new-member {
+            border-color: rgba(23, 212, 102, 0.55);
+            background: rgba(23, 212, 102, 0.05);
+        }
+
+        .new-member-badge {
+            display: inline-block;
+            background: rgba(23, 212, 102, 0.18);
+            color: var(--primary);
+            border: 1px solid rgba(23, 212, 102, 0.45);
+            font-size: 0.62rem;
+            font-weight: 900;
+            padding: 1px 6px;
+            border-radius: 6px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
         .user-stat-details {
             display: none;
             margin-top: 8px;
@@ -1363,13 +1381,13 @@
 
         <div id="admin-tab-statics" class="admin-subpanel">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <h4>Statics & Balance Control</h4>
+                <h4>Statics & Registered Members</h4>
                 <button class="btn-secondary" style="padding:6px 10px; font-size:0.74rem;" onclick="loadRealUsersStatics()">
                     <i class="fa-solid fa-rotate"></i> Refresh Users
                 </button>
             </div>
             <div class="copy-box" style="border-style:solid;">
-                <span>Registered Users (Database):</span>
+                <span>Registered Users (Render DB):</span>
                 <strong id="stat-total-users" style="color:var(--primary);">0</strong>
             </div>
             <div class="copy-box" style="border-style:solid;">
@@ -1386,7 +1404,7 @@
                 <button class="btn-primary" style="background:#ff3b5c; color:#fff;" onclick="adminAdjustBalance('sub')">- Deduct</button>
             </div>
 
-            <h4 style="margin-bottom:8px;">Database Users (Tap for Full Info)</h4>
+            <h4 style="margin-bottom:8px;">Newly Registered & Active Members (Tap for Details)</h4>
             <div id="admin-real-users-list" style="margin-bottom:14px;">
                 <p style="font-size:0.78rem; color:var(--text-muted);">Loading database users...</p>
             </div>
@@ -1641,12 +1659,6 @@
             try { sessionStorage.setItem(key, value); } catch (e) {}
         }
 
-        function safeRemoveStorage(key) {
-            delete memoryFallback[key];
-            try { localStorage.removeItem(key); } catch (e) {}
-            try { sessionStorage.removeItem(key); } catch (e) {}
-        }
-
         function readSyncStorage(key, fallback = null) {
             try {
                 const ls = localStorage.getItem(key);
@@ -1733,6 +1745,7 @@
         let currentUser = {
             id: Number(ACTIVE_UID),
             name: resolvedName,
+            joinedAt: Number(savedAccInit?.joinedAt || Date.now()),
             balance: savedAccInit && typeof savedAccInit.balance === 'number' ? savedAccInit.balance : 10.00,
             firstDepositDone: Boolean(savedAccInit?.firstDepositDone),
             usedTxIds: Array.isArray(savedAccInit?.usedTxIds) ? savedAccInit.usedTxIds : [],
@@ -1765,6 +1778,8 @@
             shamoMinutes: 1440
         };
 
+        let lastAdminStateSignature = '';
+
         function buildSharedAdminStateObject() {
             return {
                 updatedAt: appConfig.updatedAt || Date.now(),
@@ -1794,6 +1809,10 @@
 
         function applySharedAdminState(stateObj) {
             if (!stateObj || typeof stateObj !== 'object' || Object.keys(stateObj).length === 0) return false;
+            const sig = JSON.stringify(stateObj);
+            const changed = sig !== lastAdminStateSignature;
+            lastAdminStateSignature = sig;
+
             appConfig = {
                 ...appConfig,
                 ...stateObj,
@@ -1811,12 +1830,13 @@
                 withdrawRequests: Array.isArray(stateObj.withdrawRequests) ? stateObj.withdrawRequests : [],
                 subAdmins: Array.isArray(stateObj.subAdmins) ? stateObj.subAdmins : []
             };
-            return true;
+            return changed;
         }
 
         async function pushAdminStateToServer() {
             appConfig.updatedAt = Date.now();
             const payloadObj = buildSharedAdminStateObject();
+            lastAdminStateSignature = JSON.stringify(payloadObj);
             try {
                 await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state`, {
                     method: "POST",
@@ -1829,14 +1849,14 @@
         async function pullAdminStateFromServer() {
             try {
                 const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state?t=${Date.now()}`, { cache: "no-store" }, 25000);
-                if (!res.ok) return false;
+                if (!res.ok) return { ok: false, changed: false };
                 const data = await res.json();
                 if (data && data.ok && data.state && Object.keys(data.state).length > 0) {
-                    applySharedAdminState(data.state);
-                    return true;
+                    const changed = applySharedAdminState(data.state);
+                    return { ok: true, changed };
                 }
             } catch (e) {}
-            return false;
+            return { ok: false, changed: false };
         }
 
         async function pushCurrentUserToServer() {
@@ -1845,7 +1865,10 @@
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
+                        id: currentUser.id,
                         name: currentUser.name,
+                        joinedAt: Number(currentUser.joinedAt || Date.now()),
+                        lastSeenAt: Date.now(),
                         balance: Number(currentUser.balance || 0),
                         firstDepositDone: Boolean(currentUser.firstDepositDone),
                         usedTxIds: currentUser.usedTxIds || [],
@@ -1864,6 +1887,7 @@
                 if (data && data.ok && data.user) {
                     const srv = data.user;
                     currentUser.name = srv.name || currentUser.name;
+                    if (srv.joinedAt) currentUser.joinedAt = Number(srv.joinedAt);
                     if (typeof srv.balance === 'number') {
                         currentUser.balance = srv.balance;
                     }
@@ -1906,16 +1930,27 @@
                     return;
                 }
                 const data = await res.json();
-                const usersList = Array.isArray(data?.users) ? data.users : [];
-                countEl.innerText = String(usersList.length);
+                const rawUsers = Array.isArray(data?.users) ? data.users : [];
+                countEl.innerText = String(rawUsers.length);
 
-                if (!usersList.length) {
+                if (!rawUsers.length) {
                     listEl.innerHTML = '<p style="font-size:0.78rem; color:var(--text-muted);">No users found in database.</p>';
                     return;
                 }
 
+                // Show newest / most recently registered or active members first
+                const usersList = [...rawUsers].sort((a, b) => {
+                    const tA = Number(a.joinedAt || a.lastSeenAt || a.updatedAt || 0);
+                    const tB = Number(b.joinedAt || b.lastSeenAt || b.updatedAt || 0);
+                    return tB - tA;
+                });
+
+                const nowTs = Date.now();
                 listEl.innerHTML = usersList.map((u, idx) => {
                     const balNum = Number(u.balance ?? 0).toFixed(2);
+                    const regTs = Number(u.joinedAt || u.createdAt || u.lastSeenAt || 0);
+                    const isNew = regTs > 0 && (nowTs - regTs) < (24 * 60 * 60 * 1000);
+                    const regStr = regTs > 0 ? new Date(regTs).toLocaleString() : 'Registered in DB';
                     const shamoDate = u.shamoLastClaimTs
                         ? new Date(Number(u.shamoLastClaimTs)).toLocaleString()
                         : 'Never';
@@ -1923,11 +1958,11 @@
                     const txList = Array.isArray(u.usedTxIds) ? u.usedTxIds : [];
 
                     return `
-                        <div class="user-stat-card" id="real-user-card-${idx}" onclick="this.classList.toggle('expanded')">
+                        <div class="user-stat-card ${isNew ? 'new-member' : ''}" id="real-user-card-${idx}" onclick="this.classList.toggle('expanded')">
                             <div style="display:flex; justify-content:space-between; align-items:center;">
                                 <div>
-                                    <strong>${u.name || 'Player'}</strong>
-                                    <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${u.id}</div>
+                                    <strong>${u.name || 'Player'}</strong>${isNew ? '<span class="new-member-badge">NEW</span>' : ''}
+                                    <div style="font-size:0.7rem; color:var(--text-muted);">ID: ${u.id} • ${regStr}</div>
                                 </div>
                                 <div style="text-align:right;">
                                     <span style="color:var(--primary); font-weight:800;">ETB ${balNum}</span>
@@ -1938,6 +1973,7 @@
                                 <div><strong>User ID:</strong> ${u.id}</div>
                                 <div><strong>Name:</strong> ${u.name || 'Player'}</div>
                                 <div><strong>Balance:</strong> ETB ${balNum}</div>
+                                <div><strong>Registered:</strong> ${regStr}</div>
                                 <div><strong>First Deposit Done:</strong> ${u.firstDepositDone ? 'Yes' : 'No'}</div>
                                 <div><strong>Last Shamo Claim:</strong> ${shamoDate}</div>
                                 <div><strong>Used TX IDs (${txList.length}):</strong> ${txList.length ? txList.join(', ') : 'None'}</div>
@@ -1951,10 +1987,11 @@
             }
         }
 
-        async function persistAllStateNow(syncToServer = true) {
+        async function persistAllStateNow(syncAdminToServer = false) {
             safeSaveStorage(ACC_STORAGE_KEY, JSON.stringify({
                 id: currentUser.id,
                 name: currentUser.name,
+                joinedAt: Number(currentUser.joinedAt || Date.now()),
                 balance: Number(currentUser.balance || 0),
                 firstDepositDone: Boolean(currentUser.firstDepositDone),
                 usedTxIds: currentUser.usedTxIds || [],
@@ -1968,12 +2005,19 @@
                 config: appConfig
             }));
 
-            if (syncToServer) {
-                await Promise.all([
-                    pushCurrentUserToServer(),
-                    pushAdminStateToServer()
-                ]);
+            const tasks = [pushCurrentUserToServer()];
+            if (syncAdminToServer) {
+                tasks.push(pushAdminStateToServer());
             }
+            await Promise.all(tasks);
+        }
+
+        function isAdminFormFieldFocused() {
+            const active = document.activeElement;
+            if (!active) return false;
+            const adminPage = document.getElementById('page-admin');
+            return adminPage && adminPage.classList.contains('active') && adminPage.contains(active) &&
+                   ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
         }
 
         function reRenderAllViews() {
@@ -1985,7 +2029,7 @@
             renderDepositBanksGrid();
             renderRecentBigWins();
             restoreSavedBroadcast();
-            syncAllLogosAndTheme();
+            syncAllLogosAndTheme(!isAdminFormFieldFocused());
             renderAdminWithdrawRequests();
             renderProfileActivities();
             renderSubAdminsList();
@@ -2060,19 +2104,23 @@
                     </div>
                 `;
             }).join('');
-            populateGameSelectDropdown();
+            if (!isAdminFormFieldFocused()) {
+                populateGameSelectDropdown();
+            }
         }
 
         function renderDepositBanksGrid() {
             const grid = document.getElementById('deposit-methods-grid');
             if (!grid) return;
+            const prevSelectedMethod = selectedDep.method;
             grid.innerHTML = appConfig.depBanksList.map((b, idx) => {
                 const key = b.method.toLowerCase();
                 const customLogo = appConfig.bankLogos[key];
                 const innerLogo = customLogo
                     ? `<img src="${customLogo}" alt="${b.method}">`
                     : (b.badge || b.method.substring(0, 2).toUpperCase());
-                const isSel = b.selected || idx === 0;
+                const isSel = b.method.toLowerCase() === String(prevSelectedMethod || '').toLowerCase() ||
+                              (!prevSelectedMethod && (b.selected || idx === 0));
                 if (isSel) {
                     selectedDep = { method: b.method, account: b.account, name: b.holder, amount: selectedDep.amount };
                 }
@@ -2110,7 +2158,7 @@
                 user: maskedId
             });
             appConfig.bigWins = appConfig.bigWins.slice(0, 12);
-            await persistAllStateNow();
+            await persistAllStateNow(false);
             renderRecentBigWins();
         }
 
@@ -2197,7 +2245,7 @@
             const total = appConfig.arenaLogos.length;
             if (total <= 1) return;
             appConfig.arenaLogoIndex = (appConfig.arenaLogoIndex + delta + total) % total;
-            await persistAllStateNow();
+            await persistAllStateNow(hasAdminAccess(currentUser.id));
             renderArenaFullCoverLogo();
         }
 
@@ -2227,18 +2275,24 @@
             openGame('Aviator');
         }
 
-        function syncAllLogosAndTheme() {
+        function syncAllLogosAndTheme(syncInputs = true) {
             document.body.style.backgroundColor = appConfig.arenaColor;
             const colorPicker = document.getElementById('casino-bg-picker');
-            if (colorPicker) colorPicker.value = appConfig.arenaColor;
+            if (colorPicker && syncInputs) colorPicker.value = appConfig.arenaColor;
 
             document.getElementById('app-title-text').innerText = appConfig.appName;
             document.getElementById('splash-brand-text').innerText = appConfig.appName.toUpperCase();
             document.title = appConfig.appName;
             document.getElementById('first-dep-banner-tag').innerText = `LIVE CRASH GRAPH • +${appConfig.firstDepPercent}% FIRST DEPOSIT`;
-            document.getElementById('admin-shamo-code').value = appConfig.shamoCode;
-            document.getElementById('admin-shamo-amount').value = appConfig.shamoAmount;
-            document.getElementById('admin-shamo-minutes').value = appConfig.shamoMinutes;
+
+            if (syncInputs) {
+                const sc = document.getElementById('admin-shamo-code');
+                const sa = document.getElementById('admin-shamo-amount');
+                const sm = document.getElementById('admin-shamo-minutes');
+                if (sc) sc.value = appConfig.shamoCode;
+                if (sa) sa.value = appConfig.shamoAmount;
+                if (sm) sm.value = appConfig.shamoMinutes;
+            }
             document.getElementById('shamo-reward-label').innerText = `+${appConfig.shamoAmount} ETB`;
 
             renderArenaFullCoverLogo();
@@ -2411,7 +2465,7 @@
                 status
             };
             currentUser.profileActivities.unshift(item);
-            persistAllStateNow();
+            persistAllStateNow(false);
             renderProfileActivities();
             return item.id;
         }
@@ -2420,7 +2474,7 @@
             const target = currentUser.profileActivities.find(a => a.id === activityId);
             if (target) {
                 target.status = newStatus;
-                persistAllStateNow();
+                persistAllStateNow(false);
                 renderProfileActivities();
             }
         }
@@ -2479,11 +2533,14 @@
             await syncFromDatabase();
 
             setInterval(async () => {
-                const updated = await pullAdminStateFromServer();
-                if (updated) {
+                const res = await pullAdminStateFromServer();
+                if (res.ok && res.changed) {
                     reRenderAllViews();
+                    if (document.getElementById('admin-tab-statics')?.classList.contains('active')) {
+                        renderAdminWithdrawRequests();
+                    }
                 }
-            }, 6000);
+            }, 3000);
 
             if (depositTimerActive && depositTimerSec > 0) {
                 startDepositTimer(false);
@@ -2513,7 +2570,7 @@
 
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "hidden") {
-                persistAllStateNow();
+                persistAllStateNow(false);
                 if (depositTimerActive && depositTimerSec > 0) {
                     leftMiniAppWhilePending = true;
                     safeSaveStorage(`tg_v3_left_while_pending_${ACTIVE_UID}`, 'true');
@@ -2526,7 +2583,7 @@
         });
 
         window.addEventListener("pagehide", () => {
-            persistAllStateNow();
+            persistAllStateNow(false);
         });
 
         function switchPage(pageId, navEl) {
@@ -2649,7 +2706,7 @@
             currentUser.balance += appConfig.shamoAmount;
             currentUser.shamoLastClaimTs = Date.now();
             refreshBalanceUI();
-            await persistAllStateNow();
+            await persistAllStateNow(false);
 
             addProfileActivity("Shamo Code Reward", `Code: ${enteredCode}`, `+ETB ${appConfig.shamoAmount.toFixed(2)}`, "COMPLETED");
             msgBox.className = 'alert-msg alert-success';
@@ -2789,7 +2846,7 @@
             const totalCredit = selectedDep.amount + bonus;
             currentUser.balance += totalCredit;
             refreshBalanceUI();
-            await persistAllStateNow();
+            await persistAllStateNow(false);
             stopDepositTimer();
 
             addProfileActivity(
@@ -2889,7 +2946,7 @@
             };
 
             appConfig.withdrawRequests.unshift(reqObj);
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             renderAdminWithdrawRequests();
 
             res.className = 'alert-msg alert-success';
@@ -2990,7 +3047,7 @@
                 } catch (e) {}
             }
 
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             renderAdminWithdrawRequests();
             await loadRealUsersStatics();
         }
@@ -3113,13 +3170,15 @@
                 currentMultiplier = 1.00;
                 curvePoints = [1.00];
 
+                let shouldSyncForcedCrashClear = false;
                 if (appConfig.forcedCrash) {
                     crashPoint = appConfig.forcedCrash;
                     appConfig.forcedCrash = null;
+                    shouldSyncForcedCrashClear = true;
                 } else {
                     crashPoint = parseFloat((Math.random() * 4.5 + 1.15).toFixed(2));
                 }
-                await persistAllStateNow();
+                await persistAllStateNow(shouldSyncForcedCrashClear && hasAdminAccess(currentUser.id));
 
                 btn.innerText = `CASHOUT (${(currentBet * currentMultiplier).toFixed(2)} ETB)`;
                 btn.style.background = "#00c853";
@@ -3194,10 +3253,10 @@
                 icon: '🎮',
                 bg: 'linear-gradient(180deg, #163d28 0%, var(--card-bg) 100%)'
             });
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             document.getElementById('admin-add-game-name').value = '';
             renderGamesGrid();
-            notifyUser(`✅ ${name} added & saved!`);
+            notifyUser(`✅ ${name} added & synced to all members!`);
         }
 
         async function adminDeleteSelectedGame() {
@@ -3206,9 +3265,9 @@
             appConfig.gamesList = appConfig.gamesList.filter(g => g.key !== key);
             delete appConfig.gameLogos[key];
             delete appConfig.gameInjectors[key];
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             renderGamesGrid();
-            notifyUser(`✅ ${selectedName} deleted & saved!`);
+            notifyUser(`✅ ${selectedName} deleted & synced to all members!`);
         }
 
         function previewSingleGameLogo(input) {
@@ -3228,13 +3287,13 @@
                 return notifyUser("Choose a new logo image for this game first.", false);
             }
             appConfig.gameLogos[key] = pendingSingleGameLogoDataUrl;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
 
             pendingSingleGameLogoDataUrl = '';
             document.getElementById('admin-game-logo-file').value = '';
             document.getElementById('single-game-logo-preview').style.display = 'none';
             renderGamesGrid();
-            notifyUser(`✅ Full-cover logo saved for "${gameName}"!`);
+            notifyUser(`✅ Full-cover logo saved & synced for "${gameName}"!`);
         }
 
         async function applyGameInjector() {
@@ -3244,11 +3303,11 @@
             if (!code) return notifyUser("Paste injector code first.", false);
 
             appConfig.gameInjectors[key] = code;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
 
             document.getElementById('gc-injector-code').value = '';
             refreshSelectedGameLogoBadge();
-            notifyUser(`✅ Injector saved for ${game}!`);
+            notifyUser(`✅ Injector saved & synced for ${game}!`);
         }
 
         function previewArenaLogo(input) {
@@ -3265,13 +3324,13 @@
             if (!pendingArenaLogoDataUrl) return notifyUser("Choose a logo for the 2x graph first.", false);
             appConfig.arenaLogos.push(pendingArenaLogoDataUrl);
             appConfig.arenaLogoIndex = appConfig.arenaLogos.length - 1;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
 
             pendingArenaLogoDataUrl = '';
             document.getElementById('admin-arena-logo-file').value = '';
             document.getElementById('arena-logo-preview-box').style.display = 'none';
             renderArenaFullCoverLogo();
-            notifyUser(`✅ Full-cover logo #${appConfig.arenaLogos.length} saved!`);
+            notifyUser(`✅ Full-cover logo #${appConfig.arenaLogos.length} saved & synced!`);
         }
 
         async function deleteArenaGraphLogo() {
@@ -3282,13 +3341,13 @@
             if (appConfig.arenaLogoIndex >= appConfig.arenaLogos.length) {
                 appConfig.arenaLogoIndex = 0;
             }
-            await persistAllStateNow();
+            await persistAllStateNow(true);
 
             pendingArenaLogoDataUrl = '';
             document.getElementById('admin-arena-logo-file').value = '';
             document.getElementById('arena-logo-preview-box').style.display = 'none';
             renderArenaFullCoverLogo();
-            notifyUser("✅ Active 2x Graph logo deleted & saved!");
+            notifyUser("✅ Active 2x Graph logo deleted & synced!");
         }
 
         function previewEntryLogo(input) {
@@ -3306,23 +3365,23 @@
                 return notifyUser("Choose a new entry splash logo first.", false);
             }
             appConfig.entryLogoUrl = pendingEntryLogoDataUrl;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             syncAllLogosAndTheme();
 
             pendingEntryLogoDataUrl = '';
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
-            notifyUser("✅ Entry splash logo saved!");
+            notifyUser("✅ Entry splash logo saved & synced!");
         }
 
         async function deleteEntrySplashLogo() {
             appConfig.entryLogoUrl = '';
             pendingEntryLogoDataUrl = '';
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             document.getElementById('admin-entry-logo-file').value = '';
             document.getElementById('entry-logo-preview-box').style.display = 'none';
             syncAllLogosAndTheme();
-            notifyUser("✅ Pre-entry splash logo deleted & saved!");
+            notifyUser("✅ Pre-entry splash logo deleted & synced!");
         }
 
         function previewHeaderLogo(input) {
@@ -3351,19 +3410,19 @@
                 appConfig.badgeText = badgeText;
                 appConfig.headerLogoUrl = '';
             }
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             syncAllLogosAndTheme();
-            notifyUser("✅ Inside-app header saved!");
+            notifyUser("✅ Inside-app header saved & synced to all members!");
         }
 
         async function deleteHeaderLogo() {
             appConfig.headerLogoUrl = '';
             pendingHeaderLogoDataUrl = '';
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             document.getElementById('admin-header-logo-file').value = '';
             document.getElementById('header-logo-preview-box').style.display = 'none';
             syncAllLogosAndTheme();
-            notifyUser("✅ Inside-app header logo deleted & saved!");
+            notifyUser("✅ Inside-app header logo deleted & synced!");
         }
 
         async function saveShamoAdminSettings() {
@@ -3375,9 +3434,9 @@
             appConfig.shamoCode = code;
             appConfig.shamoAmount = amt;
             appConfig.shamoMinutes = mins;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             document.getElementById('shamo-reward-label').innerText = `+${amt} ETB`;
-            notifyUser(`✅ Shamo saved: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
+            notifyUser(`✅ Shamo saved & synced: Code="${code}", Amount=${amt} ETB, Minutes=${mins}`);
         }
 
         async function addSubAdminWithPermissions() {
@@ -3399,15 +3458,15 @@
                 appConfig.subAdmins.push({ id: uid, perms });
             }
 
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             document.getElementById('new-admin-uid').value = '';
             renderSubAdminsList();
-            notifyUser(`✅ Admin ${uid} saved with permissions!`);
+            notifyUser(`✅ Admin ${uid} saved & synced!`);
         }
 
         async function removeSubAdmin(uid) {
             appConfig.subAdmins = appConfig.subAdmins.filter(a => Number(a.id) !== Number(uid));
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             renderSubAdminsList();
         }
 
@@ -3446,12 +3505,12 @@
             const targetBank = document.getElementById('admin-bank-logo-target').value;
             if (!pendingBankLogoDataUrl) return notifyUser("Select a new bank logo image from gallery first.", false);
             applyBankLogoEverywhere(targetBank, pendingBankLogoDataUrl);
-            await persistAllStateNow();
+            await persistAllStateNow(true);
 
             pendingBankLogoDataUrl = '';
             document.getElementById('admin-bank-logo-file').value = '';
             document.getElementById('bank-logo-preview-box').style.display = 'none';
-            notifyUser(`✅ ${targetBank.toUpperCase()} logo saved!`);
+            notifyUser(`✅ ${targetBank.toUpperCase()} logo saved & synced to all members!`);
         }
 
         async function sendAdminBroadcast() {
@@ -3461,9 +3520,9 @@
             if (!msg) return notifyUser("Write a message first.", false);
 
             appConfig.broadcast = { msg, color, photo };
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             restoreSavedBroadcast();
-            notifyUser("✅ Broadcast saved for all customers!");
+            notifyUser("✅ Broadcast saved & sent to all customers!");
         }
 
         async function adminAdjustBalance(type) {
@@ -3529,16 +3588,16 @@
             const mult = parseFloat(document.getElementById('admin-next-crash').value);
             if (!mult || mult < 1.01) return notifyUser("Enter a valid multiplier >= 1.01", false);
             appConfig.forcedCrash = mult;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             document.getElementById('crash-mode-display').innerText = `Locked @ ${mult}x`;
-            notifyUser(`✅ Next Aviator round locked to crash at ${mult}x`);
+            notifyUser(`✅ Next Aviator round locked & synced to crash at ${mult}x`);
         }
 
         async function saveBonusSettings() {
             appConfig.firstDepPercent = parseFloat(document.getElementById('admin-first-dep-bonus').value) || 25;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             syncAllLogosAndTheme();
-            notifyUser("✅ First deposit bonus percentage saved!");
+            notifyUser("✅ First deposit bonus percentage saved & synced!");
         }
 
         async function addNewDepositMethod() {
@@ -3555,9 +3614,9 @@
                 badge: bank.substring(0, 2).toUpperCase(),
                 selected: false
             });
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             renderDepositBanksGrid();
-            notifyUser(`✅ ${bank} added & saved!`);
+            notifyUser(`✅ ${bank} added & synced to all members!`);
         }
 
         async function removeDepositMethodByName() {
@@ -3566,9 +3625,9 @@
             const beforeLen = appConfig.depBanksList.length;
             appConfig.depBanksList = appConfig.depBanksList.filter(b => b.method.toLowerCase() !== bank);
             if (appConfig.depBanksList.length < beforeLen) {
-                await persistAllStateNow();
+                await persistAllStateNow(true);
                 renderDepositBanksGrid();
-                notifyUser(`✅ ${bank.toUpperCase()} removed & saved!`);
+                notifyUser(`✅ ${bank.toUpperCase()} removed & synced!`);
             } else {
                 notifyUser("❌ Bank method not found.", false);
             }
@@ -3577,9 +3636,9 @@
         async function changeCasinoColor() {
             const color = document.getElementById('casino-bg-picker').value;
             appConfig.arenaColor = color;
-            await persistAllStateNow();
+            await persistAllStateNow(true);
             syncAllLogosAndTheme();
-            notifyUser("✅ Casino arena color saved!");
+            notifyUser("✅ Casino arena color saved & synced!");
         }
 
         async function redeemPromoPrompt() {
@@ -3587,7 +3646,7 @@
             if (code && code.toUpperCase() === "TRUE10") {
                 currentUser.balance += 10;
                 refreshBalanceUI();
-                await persistAllStateNow();
+                await persistAllStateNow(false);
                 addProfileActivity("Coupon Code", "TRUE10", "+ETB 10.00", "COMPLETED");
                 notifyUser("🎉 10 ETB Coupon Redeemed!");
             } else if (code) {
