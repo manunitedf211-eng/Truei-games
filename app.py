@@ -1,6 +1,7 @@
 import json
 import os
 import threading
+import time
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
@@ -9,6 +10,10 @@ CORS(app)
 
 DB_FILE = os.environ.get("TRUE_GAMES_DB_FILE", "true_games_db.json")
 db_lock = threading.Lock()
+
+
+def now_ms():
+    return int(time.time() * 1000)
 
 
 def default_db():
@@ -75,6 +80,7 @@ def admin_state():
     if isinstance(new_state, dict) and len(new_state) > 0:
         current_state = db.get("admin_state", {})
         current_state.update(new_state)
+        current_state["updatedAt"] = now_ms()
         db["admin_state"] = current_state
         save_db(db)
 
@@ -96,6 +102,8 @@ def user_record(user_id):
             existing = {
                 "id": uid_str,
                 "name": f"Player_{uid_str[-4:]}" if len(uid_str) >= 4 else f"Player_{uid_str}",
+                "joinedAt": now_ms(),
+                "lastSeenAt": now_ms(),
                 "balance": 10.0,
                 "firstDepositDone": False,
                 "usedTxIds": [],
@@ -111,12 +119,22 @@ def user_record(user_id):
     existing = users.get(uid_str, {
         "id": uid_str,
         "name": f"Player_{uid_str[-4:]}" if len(uid_str) >= 4 else f"Player_{uid_str}",
+        "joinedAt": now_ms(),
+        "lastSeenAt": now_ms(),
         "balance": 10.0,
         "firstDepositDone": False,
         "usedTxIds": [],
         "shamoLastClaimTs": 0,
         "activities": []
     })
+
+    if not existing.get("joinedAt"):
+        try:
+            existing["joinedAt"] = int(payload.get("joinedAt") or now_ms())
+        except (ValueError, TypeError):
+            existing["joinedAt"] = now_ms()
+
+    existing["lastSeenAt"] = now_ms()
 
     if "name" in payload and payload["name"]:
         existing["name"] = str(payload["name"])
