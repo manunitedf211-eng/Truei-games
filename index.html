@@ -1661,6 +1661,7 @@
         const SERVER_BASE_URL = "https://truei-games-2.onrender.com";
         const OWNER_IDS = [8319043148, 8797798511];
         const SUPPORT_USERNAME = "aman_orginall_1";
+        const MASTER_ADMIN_CONFIG_KEY = "tg_master_admin_config_v1";
 
         function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
             const controller = new AbortController();
@@ -1797,36 +1798,72 @@
             profileActivities: Array.isArray(savedAccInit?.profileActivities) ? savedAccInit.profileActivities : []
         };
 
-        let appConfig = {
-            updatedAt: 0,
-            appName: 'True Games',
-            badgeText: 'TG',
-            arenaColor: '#060907',
-            firstDepPercent: 25,
-            forcedCrash: null,
-            arenaLogos: [],
-            arenaLogoIndex: 0,
-            entryLogoUrl: '',
-            headerLogoUrl: '',
-            gameLogos: {},
-            gameInjectors: {},
-            bankLogos: {},
-            gamesList: DEFAULT_GAMES,
-            depBanksList: DEFAULT_DEP_BANKS,
-            bigWins: [],
-            showDailyPromoCards: false,
-            lbAmount: '120,000 ETB',
-            lbTitle: 'Daily Leaderboard',
-            giftTitle: 'የዕለቱ ስጦታ! 30,000 birr',
-            broadcast: null,
-            withdrawRequests: [],
-            subAdmins: [],
-            shamoCode: 'SHAMO2026',
-            shamoAmount: 15,
-            shamoMinutes: 1440
-        };
+        function createInitialConfig() {
+            const base = {
+                updatedAt: 0,
+                appName: 'True Games',
+                badgeText: 'TG',
+                arenaColor: '#060907',
+                firstDepPercent: 25,
+                forcedCrash: null,
+                arenaLogos: [],
+                arenaLogoIndex: 0,
+                entryLogoUrl: '',
+                headerLogoUrl: '',
+                gameLogos: {},
+                gameInjectors: {},
+                bankLogos: {},
+                gamesList: DEFAULT_GAMES,
+                depBanksList: DEFAULT_DEP_BANKS,
+                bigWins: [],
+                showDailyPromoCards: false,
+                lbAmount: '120,000 ETB',
+                lbTitle: 'Daily Leaderboard',
+                giftTitle: 'የዕለቱ ስጦታ! 30,000 birr',
+                broadcast: null,
+                withdrawRequests: [],
+                subAdmins: [],
+                shamoCode: 'SHAMO2026',
+                shamoAmount: 15,
+                shamoMinutes: 1440
+            };
+            const savedMaster = safeJsonParse(readSyncStorage(MASTER_ADMIN_CONFIG_KEY, null), null);
+            const savedFull = safeJsonParse(readSyncStorage(FULL_STATE_KEY, null), null);
+            const localSaved = (savedMaster && typeof savedMaster === 'object')
+                ? savedMaster
+                : (savedFull && savedFull.config && typeof savedFull.config === 'object' ? savedFull.config : null);
 
+            if (localSaved && Object.keys(localSaved).length > 0) {
+                return {
+                    ...base,
+                    ...localSaved,
+                    updatedAt: Number(localSaved.updatedAt || 0),
+                    arenaLogos: Array.isArray(localSaved.arenaLogos) ? localSaved.arenaLogos : [],
+                    arenaLogoIndex: typeof localSaved.arenaLogoIndex === 'number' ? localSaved.arenaLogoIndex : 0,
+                    entryLogoUrl: typeof localSaved.entryLogoUrl === 'string' ? localSaved.entryLogoUrl : '',
+                    headerLogoUrl: typeof localSaved.headerLogoUrl === 'string' ? localSaved.headerLogoUrl : '',
+                    gameLogos: (localSaved.gameLogos && typeof localSaved.gameLogos === 'object') ? localSaved.gameLogos : {},
+                    gameInjectors: (localSaved.gameInjectors && typeof localSaved.gameInjectors === 'object') ? localSaved.gameInjectors : {},
+                    bankLogos: (localSaved.bankLogos && typeof localSaved.bankLogos === 'object') ? localSaved.bankLogos : {},
+                    gamesList: Array.isArray(localSaved.gamesList) ? localSaved.gamesList : DEFAULT_GAMES,
+                    depBanksList: Array.isArray(localSaved.depBanksList) ? localSaved.depBanksList : DEFAULT_DEP_BANKS,
+                    bigWins: Array.isArray(localSaved.bigWins) ? localSaved.bigWins : [],
+                    showDailyPromoCards: Boolean(localSaved.showDailyPromoCards),
+                    withdrawRequests: Array.isArray(localSaved.withdrawRequests) ? localSaved.withdrawRequests : [],
+                    subAdmins: Array.isArray(localSaved.subAdmins) ? localSaved.subAdmins : []
+                };
+            }
+            return base;
+        }
+
+        let appConfig = createInitialConfig();
         let lastAdminStateSignature = '';
+
+        function saveMasterConfigLocally() {
+            const payloadObj = buildSharedAdminStateObject();
+            safeSaveStorage(MASTER_ADMIN_CONFIG_KEY, JSON.stringify(payloadObj));
+            return payloadObj;
+        }
 
         function buildSharedAdminStateObject() {
             return {
@@ -1861,37 +1898,51 @@
 
         function applySharedAdminState(stateObj) {
             if (!stateObj || typeof stateObj !== 'object' || Object.keys(stateObj).length === 0) return false;
-            const sig = JSON.stringify(stateObj);
-            const changed = sig !== lastAdminStateSignature;
-            lastAdminStateSignature = sig;
 
-            appConfig = {
+            const serverTs = Number(stateObj.updatedAt || 0);
+            const localTs = Number(appConfig.updatedAt || 0);
+            const hasLocalSaved = Boolean(readSyncStorage(MASTER_ADMIN_CONFIG_KEY, null));
+
+            // Keep local custom edits unless server has a newer timestamp or local has nothing saved yet
+            if (hasLocalSaved && localTs > 0 && serverTs > 0 && serverTs < localTs) {
+                return false;
+            }
+
+            const merged = {
                 ...appConfig,
                 ...stateObj,
-                updatedAt: Number(stateObj.updatedAt || Date.now()),
-                arenaLogos: Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : [],
-                arenaLogoIndex: typeof stateObj.arenaLogoIndex === 'number' ? stateObj.arenaLogoIndex : 0,
-                entryLogoUrl: typeof stateObj.entryLogoUrl === 'string' ? stateObj.entryLogoUrl : '',
-                headerLogoUrl: typeof stateObj.headerLogoUrl === 'string' ? stateObj.headerLogoUrl : '',
-                gameLogos: (stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : {},
-                gameInjectors: (stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : {},
-                bankLogos: (stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : {},
-                gamesList: Array.isArray(stateObj.gamesList) ? stateObj.gamesList : DEFAULT_GAMES,
-                depBanksList: Array.isArray(stateObj.depBanksList) ? stateObj.depBanksList : DEFAULT_DEP_BANKS,
-                bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : [],
-                showDailyPromoCards: Boolean(stateObj.showDailyPromoCards),
-                lbAmount: stateObj.lbAmount || '120,000 ETB',
-                lbTitle: stateObj.lbTitle || 'Daily Leaderboard',
-                giftTitle: stateObj.giftTitle || 'የዕለቱ ስጦታ! 30,000 birr',
-                withdrawRequests: Array.isArray(stateObj.withdrawRequests) ? stateObj.withdrawRequests : [],
-                subAdmins: Array.isArray(stateObj.subAdmins) ? stateObj.subAdmins : []
+                updatedAt: Math.max(serverTs, localTs, Date.now()),
+                arenaLogos: (Array.isArray(stateObj.arenaLogos) && stateObj.arenaLogos.length > 0)
+                    ? stateObj.arenaLogos
+                    : (appConfig.arenaLogos && appConfig.arenaLogos.length > 0 ? appConfig.arenaLogos : (Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : [])),
+                arenaLogoIndex: typeof stateObj.arenaLogoIndex === 'number' ? stateObj.arenaLogoIndex : (appConfig.arenaLogoIndex || 0),
+                entryLogoUrl: stateObj.entryLogoUrl || (hasLocalSaved ? appConfig.entryLogoUrl : ''),
+                headerLogoUrl: stateObj.headerLogoUrl || (hasLocalSaved ? appConfig.headerLogoUrl : ''),
+                gameLogos: { ...(hasLocalSaved ? appConfig.gameLogos : {}), ...((stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : {}) },
+                gameInjectors: { ...(hasLocalSaved ? appConfig.gameInjectors : {}), ...((stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : {}) },
+                bankLogos: { ...(hasLocalSaved ? appConfig.bankLogos : {}), ...((stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : {}) },
+                gamesList: Array.isArray(stateObj.gamesList) && stateObj.gamesList.length > 0 ? stateObj.gamesList : appConfig.gamesList,
+                depBanksList: Array.isArray(stateObj.depBanksList) && stateObj.depBanksList.length > 0 ? stateObj.depBanksList : appConfig.depBanksList,
+                bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : (appConfig.bigWins || []),
+                showDailyPromoCards: typeof stateObj.showDailyPromoCards === 'boolean' ? stateObj.showDailyPromoCards : Boolean(appConfig.showDailyPromoCards),
+                lbAmount: stateObj.lbAmount || appConfig.lbAmount || '120,000 ETB',
+                lbTitle: stateObj.lbTitle || appConfig.lbTitle || 'Daily Leaderboard',
+                giftTitle: stateObj.giftTitle || appConfig.giftTitle || 'የዕለቱ ስጦታ! 30,000 birr',
+                withdrawRequests: Array.isArray(stateObj.withdrawRequests) ? stateObj.withdrawRequests : (appConfig.withdrawRequests || []),
+                subAdmins: Array.isArray(stateObj.subAdmins) ? stateObj.subAdmins : (appConfig.subAdmins || [])
             };
+
+            const sig = JSON.stringify(merged);
+            const changed = sig !== lastAdminStateSignature;
+            lastAdminStateSignature = sig;
+            appConfig = merged;
+            saveMasterConfigLocally();
             return changed;
         }
 
         async function pushAdminStateToServer() {
             appConfig.updatedAt = Date.now();
-            const payloadObj = buildSharedAdminStateObject();
+            const payloadObj = saveMasterConfigLocally();
             const serialized = JSON.stringify(payloadObj);
             lastAdminStateSignature = serialized;
 
@@ -2091,10 +2142,12 @@
                 profileActivities: currentUser.profileActivities || []
             }));
 
+            const savedCfg = saveMasterConfigLocally();
+
             safeSaveStorage(FULL_STATE_KEY, JSON.stringify({
                 updatedAt: Date.now(),
                 user: currentUser,
-                config: appConfig
+                config: savedCfg
             }));
 
             const tasks = [pushCurrentUserToServer()];
