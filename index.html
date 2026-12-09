@@ -1113,6 +1113,8 @@
             </div>
         </div>
 
+        <div id="official-channels-home-box" style="display:none; margin-bottom:14px;"></div>
+
         <div class="section-title">
             <span><i class="fa-solid fa-trophy" style="color:#f5c84c;"></i> Recent Big Wins</span>
             <span style="font-size:0.7rem; color:var(--primary);">● LIVE</span>
@@ -1164,6 +1166,8 @@
                 <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Have a promo code? Tap below to claim instant ETB bonus.</p>
                 <button class="btn-secondary" style="width:100%;" onclick="redeemPromoPrompt()">Redeem Coupon</button>
             </div>
+
+            <div id="promo-channels-list" style="margin-bottom:14px;"></div>
         </div>
 
         <div id="promo-content-history" style="display:none;">
@@ -1184,6 +1188,7 @@
                 </div>
                 <div>
                     <div style="font-weight:800; font-size:0.9rem;">Support</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted);" id="promo-support-handle">@aman_orginall_1</div>
                 </div>
             </div>
             <i class="fa-solid fa-arrow-right" style="color:var(--text-muted);"></i>
@@ -1384,7 +1389,7 @@
         <h2 style="margin-bottom:12px; color:#ff6b84;"><i class="fa-solid fa-crown"></i> True Games Admin Control</h2>
 
         <div class="admin-grid">
-            <button class="admin-tab-btn active" onclick="openAdminTab('broadcast', this)"><i class="fa-solid fa-bullhorn"></i> Broadcast & Banks</button>
+            <button class="admin-tab-btn active" onclick="openAdminTab('broadcast', this)"><i class="fa-solid fa-bullhorn"></i> Broadcast, Banks & Support</button>
             <button class="admin-tab-btn" onclick="openAdminTab('statics', this)"><i class="fa-solid fa-users"></i> Statics, Balance & WD</button>
             <button class="admin-tab-btn" onclick="openAdminTab('gamecontrol', this)"><i class="fa-solid fa-gamepad"></i> Games, Logos & Injector</button>
             <button class="admin-tab-btn" onclick="openAdminTab('crashcontrol', this)"><i class="fa-solid fa-user-shield"></i> Crash & Admins</button>
@@ -1406,14 +1411,28 @@
             <input type="color" id="bc-color" value="#ffffff" style="width:100%; height:40px; border:none; border-radius:8px; margin-bottom:12px;">
             <button class="btn-primary" style="margin-bottom:16px;" onclick="sendAdminBroadcast()"><i class="fa-solid fa-paper-plane"></i> Send Broadcast</button>
 
-            <h4 style="margin-bottom:8px;">Add / Remove Deposit Bank Method</h4>
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-headset" style="color:var(--primary);"></i> Change Support Account</h4>
+            <input type="text" id="admin-support-username" class="form-input" placeholder="Support Username or Link (e.g. aman_orginall_1)">
+            <button class="btn-primary" style="margin-bottom:16px;" onclick="saveSupportAccount()">Save Support Account</button>
+
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-bullhorn" style="color:var(--primary);"></i> Add / Remove Official Channels</h4>
+            <input type="text" id="admin-channel-title" class="form-input" placeholder="Channel Name (e.g. Official Channel)">
+            <input type="text" id="admin-channel-link" class="form-input" placeholder="Channel @username or https://t.me/...">
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <button class="btn-primary" onclick="addOfficialChannel()">+ Add Channel</button>
+                <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="removeOfficialChannel()">Remove Channel</button>
+            </div>
+            <div id="admin-channels-list" style="margin-bottom:16px;"></div>
+
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-building-columns" style="color:var(--primary);"></i> Add / Remove Deposit Bank Method</h4>
             <input type="text" id="new-dep-bank" class="form-input" placeholder="Bank Name (e.g. Awash)">
             <input type="text" id="new-dep-acc" class="form-input" placeholder="Account Number">
             <input type="text" id="new-dep-holder" class="form-input" placeholder="Account Holder Name">
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
                 <button class="btn-primary" onclick="addNewDepositMethod()">+ Add Bank</button>
                 <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="removeDepositMethodByName()">Remove Bank</button>
             </div>
+            <div id="admin-dep-banks-list"></div>
         </div>
 
         <div id="admin-tab-statics" class="admin-subpanel">
@@ -1660,7 +1679,8 @@
 
         const SERVER_BASE_URL = "https://truei-games-2.onrender.com";
         const OWNER_IDS = [8319043148, 8797798511];
-        const SUPPORT_USERNAME = "aman_orginall_1";
+        const INVITE_BOT_USERNAME = "True_1games_Bot";
+        const DEFAULT_SUPPORT_HANDLE = "aman_orginall_1";
         const MASTER_ADMIN_CONFIG_KEY = "tg_master_admin_config_v1";
 
         function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
@@ -1806,6 +1826,8 @@
                 arenaColor: '#060907',
                 firstDepPercent: 25,
                 forcedCrash: null,
+                supportUsername: DEFAULT_SUPPORT_HANDLE,
+                channelsList: [],
                 arenaLogos: [],
                 arenaLogoIndex: 0,
                 entryLogoUrl: '',
@@ -1838,6 +1860,8 @@
                     ...base,
                     ...localSaved,
                     updatedAt: Number(localSaved.updatedAt || 0),
+                    supportUsername: localSaved.supportUsername || DEFAULT_SUPPORT_HANDLE,
+                    channelsList: Array.isArray(localSaved.channelsList) ? localSaved.channelsList : [],
                     arenaLogos: Array.isArray(localSaved.arenaLogos) ? localSaved.arenaLogos : [],
                     arenaLogoIndex: typeof localSaved.arenaLogoIndex === 'number' ? localSaved.arenaLogoIndex : 0,
                     entryLogoUrl: typeof localSaved.entryLogoUrl === 'string' ? localSaved.entryLogoUrl : '',
@@ -1873,6 +1897,8 @@
                 arenaColor: appConfig.arenaColor,
                 firstDepPercent: appConfig.firstDepPercent,
                 forcedCrash: appConfig.forcedCrash,
+                supportUsername: appConfig.supportUsername || DEFAULT_SUPPORT_HANDLE,
+                channelsList: Array.isArray(appConfig.channelsList) ? appConfig.channelsList : [],
                 arenaLogos: appConfig.arenaLogos || [],
                 arenaLogoIndex: appConfig.arenaLogoIndex || 0,
                 entryLogoUrl: appConfig.entryLogoUrl || '',
@@ -1899,12 +1925,12 @@
         function applySharedAdminState(stateObj) {
             if (!stateObj || typeof stateObj !== 'object' || Object.keys(stateObj).length === 0) return false;
 
-            const serverTs = Number(stateObj.updatedAt || 0);
-            const localTs = Number(appConfig.updatedAt || 0);
             const hasLocalSaved = Boolean(readSyncStorage(MASTER_ADMIN_CONFIG_KEY, null));
+            const localTs = Number(appConfig.updatedAt || 0);
+            const serverTs = Number(stateObj.updatedAt || 0);
 
-            // Keep local custom edits unless server has a newer timestamp or local has nothing saved yet
-            if (hasLocalSaved && localTs > 0 && serverTs > 0 && serverTs < localTs) {
+            // Never overwrite user's local edits unless server has strictly newer timestamp than local
+            if (hasLocalSaved && localTs > 0 && serverTs <= localTs) {
                 return false;
             }
 
@@ -1912,15 +1938,15 @@
                 ...appConfig,
                 ...stateObj,
                 updatedAt: Math.max(serverTs, localTs, Date.now()),
-                arenaLogos: (Array.isArray(stateObj.arenaLogos) && stateObj.arenaLogos.length > 0)
-                    ? stateObj.arenaLogos
-                    : (appConfig.arenaLogos && appConfig.arenaLogos.length > 0 ? appConfig.arenaLogos : (Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : [])),
+                supportUsername: stateObj.supportUsername || appConfig.supportUsername || DEFAULT_SUPPORT_HANDLE,
+                channelsList: Array.isArray(stateObj.channelsList) ? stateObj.channelsList : (appConfig.channelsList || []),
+                arenaLogos: Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : (appConfig.arenaLogos || []),
                 arenaLogoIndex: typeof stateObj.arenaLogoIndex === 'number' ? stateObj.arenaLogoIndex : (appConfig.arenaLogoIndex || 0),
-                entryLogoUrl: stateObj.entryLogoUrl || (hasLocalSaved ? appConfig.entryLogoUrl : ''),
-                headerLogoUrl: stateObj.headerLogoUrl || (hasLocalSaved ? appConfig.headerLogoUrl : ''),
-                gameLogos: { ...(hasLocalSaved ? appConfig.gameLogos : {}), ...((stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : {}) },
-                gameInjectors: { ...(hasLocalSaved ? appConfig.gameInjectors : {}), ...((stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : {}) },
-                bankLogos: { ...(hasLocalSaved ? appConfig.bankLogos : {}), ...((stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : {}) },
+                entryLogoUrl: typeof stateObj.entryLogoUrl === 'string' ? stateObj.entryLogoUrl : (appConfig.entryLogoUrl || ''),
+                headerLogoUrl: typeof stateObj.headerLogoUrl === 'string' ? stateObj.headerLogoUrl : (appConfig.headerLogoUrl || ''),
+                gameLogos: (stateObj.gameLogos && typeof stateObj.gameLogos === 'object') ? stateObj.gameLogos : (appConfig.gameLogos || {}),
+                gameInjectors: (stateObj.gameInjectors && typeof stateObj.gameInjectors === 'object') ? stateObj.gameInjectors : (appConfig.gameInjectors || {}),
+                bankLogos: (stateObj.bankLogos && typeof stateObj.bankLogos === 'object') ? stateObj.bankLogos : (appConfig.bankLogos || {}),
                 gamesList: Array.isArray(stateObj.gamesList) && stateObj.gamesList.length > 0 ? stateObj.gamesList : appConfig.gamesList,
                 depBanksList: Array.isArray(stateObj.depBanksList) && stateObj.depBanksList.length > 0 ? stateObj.depBanksList : appConfig.depBanksList,
                 bigWins: Array.isArray(stateObj.bigWins) ? stateObj.bigWins : (appConfig.bigWins || []),
@@ -2166,13 +2192,115 @@
                    ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
         }
 
+        function buildInviteUrl() {
+            return `https://t.me/${INVITE_BOT_USERNAME}?start=${currentUser.id}`;
+        }
+
+        function renderChannelsUI() {
+            const channels = Array.isArray(appConfig.channelsList) ? appConfig.channelsList : [];
+            const homeBox = document.getElementById('official-channels-home-box');
+            const promoBox = document.getElementById('promo-channels-list');
+            const adminBox = document.getElementById('admin-channels-list');
+
+            if (homeBox) {
+                if (channels.length > 0) {
+                    homeBox.style.display = 'block';
+                    homeBox.innerHTML = `
+                        <div class="section-title">
+                            <span><i class="fa-brands fa-telegram" style="color:#38bdf8;"></i> Official Channels</span>
+                        </div>
+                        ${channels.map(ch => `
+                            <div class="deposit-box" style="margin-bottom:8px; padding:11px 13px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openChannelLink('${encodeURIComponent(ch.url)}')">
+                                <div>
+                                    <div style="font-weight:800; font-size:0.86rem;">${ch.title}</div>
+                                    <div style="font-size:0.72rem; color:var(--primary);">${ch.handleOrUrl}</div>
+                                </div>
+                                <span class="btn-deposit-top" style="padding:6px 11px; font-size:0.75rem;">Join</span>
+                            </div>
+                        `).join('')}
+                    `;
+                } else {
+                    homeBox.style.display = 'none';
+                    homeBox.innerHTML = '';
+                }
+            }
+
+            if (promoBox) {
+                if (channels.length > 0) {
+                    promoBox.innerHTML = channels.map(ch => `
+                        <div class="deposit-box" style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openChannelLink('${encodeURIComponent(ch.url)}')">
+                            <div>
+                                <div style="font-weight:800; font-size:0.88rem;"><i class="fa-brands fa-telegram" style="color:#38bdf8;"></i> ${ch.title}</div>
+                                <div style="font-size:0.74rem; color:var(--text-muted);">${ch.handleOrUrl}</div>
+                            </div>
+                            <span style="color:var(--primary); font-weight:800; font-size:0.78rem;">Open →</span>
+                        </div>
+                    `).join('');
+                } else {
+                    promoBox.innerHTML = '';
+                }
+            }
+
+            if (adminBox) {
+                if (channels.length > 0) {
+                    adminBox.innerHTML = channels.map((ch, idx) => `
+                        <div class="req-item-card" style="display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <strong>${ch.title}</strong>
+                                <div style="font-size:0.72rem; color:var(--primary);">${ch.handleOrUrl}</div>
+                            </div>
+                            <button class="btn-secondary" style="padding:5px 9px; font-size:0.72rem; border-color:#ff3b5c; color:#ff6b84;" onclick="removeChannelByIndex(${idx})">Delete</button>
+                        </div>
+                    `).join('');
+                } else {
+                    adminBox.innerHTML = '<p style="font-size:0.75rem; color:var(--text-muted);">No channels added yet.</p>';
+                }
+            }
+        }
+
+        function renderAdminDepositBanksList() {
+            const adminBanksBox = document.getElementById('admin-dep-banks-list');
+            if (!adminBanksBox) return;
+            const banks = Array.isArray(appConfig.depBanksList) ? appConfig.depBanksList : [];
+            if (banks.length === 0) {
+                adminBanksBox.innerHTML = '<p style="font-size:0.75rem; color:var(--text-muted);">No deposit banks configured.</p>';
+                return;
+            }
+            adminBanksBox.innerHTML = banks.map((b, idx) => `
+                <div class="req-item-card" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong>${b.method}</strong>
+                        <div style="font-size:0.72rem; color:var(--text-muted);">${b.account} • ${b.holder}</div>
+                    </div>
+                    <button class="btn-secondary" style="padding:5px 9px; font-size:0.72rem; border-color:#ff3b5c; color:#ff6b84;" onclick="removeDepositBankByIndex(${idx})">Delete</button>
+                </div>
+            `).join('');
+        }
+
+        function openChannelLink(encodedUrl) {
+            const url = decodeURIComponent(encodedUrl);
+            try {
+                if (url.startsWith('https://t.me/')) {
+                    tg.openTelegramLink(url);
+                    return;
+                }
+            } catch (e) {}
+            window.open(url, '_blank');
+        }
+
         function reRenderAllViews() {
             document.getElementById('prof-name').innerText = currentUser.name;
             document.getElementById('prof-id').innerText = "ID: " + currentUser.id;
-            document.getElementById('invite-link-input').value = `https://t.me/TrueGamesBot?start=${currentUser.id}`;
+            document.getElementById('invite-link-input').value = buildInviteUrl();
+            const cleanSupport = (appConfig.supportUsername || DEFAULT_SUPPORT_HANDLE).replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '');
+            const promoSupportEl = document.getElementById('promo-support-handle');
+            if (promoSupportEl) promoSupportEl.innerText = `@${cleanSupport}`;
+
             refreshBalanceUI();
             renderGamesGrid();
             renderDepositBanksGrid();
+            renderAdminDepositBanksList();
+            renderChannelsUI();
             renderDailyPromoCards();
             renderRecentBigWins();
             restoreSavedBroadcast();
@@ -2262,6 +2390,95 @@
             );
         }
 
+        async function saveSupportAccount() {
+            const rawVal = document.getElementById('admin-support-username').value.trim();
+            if (!rawVal) return notifyUser("Enter support username or link.", false);
+            const cleaned = rawVal.replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '').trim();
+            if (!cleaned) return notifyUser("Invalid support username.", false);
+            appConfig.supportUsername = cleaned;
+            const promoSupportEl = document.getElementById('promo-support-handle');
+            if (promoSupportEl) promoSupportEl.innerText = `@${cleaned}`;
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(
+                syncRes.ok ? `✅ Support updated to @${cleaned} & synced!` : `⚠️ Saved locally, Render sync failed (${syncRes.error}).`,
+                syncRes.ok
+            );
+        }
+
+        function normalizeChannelEntry(titleInput, linkInput) {
+            const rawLink = linkInput.trim();
+            if (!rawLink) return null;
+            let url = rawLink;
+            let handleOrUrl = rawLink;
+            if (rawLink.startsWith('@')) {
+                const cleanUser = rawLink.slice(1).trim();
+                url = `https://t.me/${cleanUser}`;
+                handleOrUrl = `@${cleanUser}`;
+            } else if (/^https?:\/\//i.test(rawLink)) {
+                url = rawLink;
+                handleOrUrl = rawLink;
+            } else {
+                const cleanUser = rawLink.replace(/^t\.me\//i, '').trim();
+                url = `https://t.me/${cleanUser}`;
+                handleOrUrl = `@${cleanUser}`;
+            }
+            const title = titleInput.trim() || handleOrUrl;
+            return { title, handleOrUrl, url };
+        }
+
+        async function addOfficialChannel() {
+            const titleEl = document.getElementById('admin-channel-title');
+            const linkEl = document.getElementById('admin-channel-link');
+            const entry = normalizeChannelEntry(titleEl.value, linkEl.value);
+            if (!entry) return notifyUser("Enter channel @username or link.", false);
+
+            appConfig.channelsList.push(entry);
+            titleEl.value = '';
+            linkEl.value = '';
+            renderChannelsUI();
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(
+                syncRes.ok ? `✅ Channel "${entry.title}" added & synced!` : `⚠️ Added locally, Render sync failed (${syncRes.error}).`,
+                syncRes.ok
+            );
+        }
+
+        async function removeChannelByIndex(idx) {
+            if (idx < 0 || idx >= appConfig.channelsList.length) return;
+            const removed = appConfig.channelsList[idx];
+            appConfig.channelsList.splice(idx, 1);
+            renderChannelsUI();
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(
+                syncRes.ok ? `✅ Channel "${removed.title}" removed!` : `⚠️ Removed locally, Render sync failed (${syncRes.error}).`,
+                syncRes.ok
+            );
+        }
+
+        async function removeOfficialChannel() {
+            const titleVal = document.getElementById('admin-channel-title').value.trim().toLowerCase();
+            const linkVal = document.getElementById('admin-channel-link').value.trim().toLowerCase();
+            if (!titleVal && !linkVal) {
+                return notifyUser("Enter channel name or @username/link to remove.", false);
+            }
+            const beforeLen = appConfig.channelsList.length;
+            appConfig.channelsList = appConfig.channelsList.filter(ch => {
+                const matchTitle = titleVal && ch.title.toLowerCase().includes(titleVal);
+                const matchLink = linkVal && (
+                    ch.handleOrUrl.toLowerCase().includes(linkVal) ||
+                    ch.url.toLowerCase().includes(linkVal)
+                );
+                return !(matchTitle || matchLink);
+            });
+            if (appConfig.channelsList.length < beforeLen) {
+                renderChannelsUI();
+                const syncRes = await persistAllStateNow(true);
+                notifyUser(syncRes.ok ? "✅ Channel removed & synced!" : `⚠️ Removed locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
+            } else {
+                notifyUser("❌ Matching channel not found.", false);
+            }
+        }
+
         function renderGamesGrid() {
             const grid = document.getElementById('games-list-grid');
             if (!grid) return;
@@ -2311,6 +2528,7 @@
                     </div>
                 `;
             }).join('');
+            renderAdminDepositBanksList();
         }
 
         function renderRecentBigWins() {
@@ -2467,12 +2685,14 @@
             document.getElementById('first-dep-banner-tag').innerText = `LIVE CRASH GRAPH • +${appConfig.firstDepPercent}% FIRST DEPOSIT`;
 
             if (syncInputs) {
+                const supInput = document.getElementById('admin-support-username');
                 const sc = document.getElementById('admin-shamo-code');
                 const sa = document.getElementById('admin-shamo-amount');
                 const sm = document.getElementById('admin-shamo-minutes');
                 const lba = document.getElementById('admin-lb-amount');
                 const lbt = document.getElementById('admin-lb-title');
                 const gt = document.getElementById('admin-gift-title');
+                if (supInput) supInput.value = appConfig.supportUsername || DEFAULT_SUPPORT_HANDLE;
                 if (sc) sc.value = appConfig.shamoCode;
                 if (sa) sa.value = appConfig.shamoAmount;
                 if (sm) sm.value = appConfig.shamoMinutes;
@@ -2810,6 +3030,8 @@
                 populateGameSelectDropdown();
                 renderAdminWithdrawRequests();
                 renderArenaFullCoverLogo();
+                renderChannelsUI();
+                renderAdminDepositBanksList();
                 loadRealUsersStatics();
             }
         }
@@ -2903,7 +3125,8 @@
         }
 
         function openSupport() {
-            const url = `https://t.me/${SUPPORT_USERNAME}`;
+            const handle = (appConfig.supportUsername || DEFAULT_SUPPORT_HANDLE).replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '').trim();
+            const url = `https://t.me/${handle}`;
             try {
                 tg.openTelegramLink(url);
             } catch (e) {
@@ -3412,6 +3635,10 @@
             document.getElementById('admin-tab-' + tabName).classList.add('active');
             document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
             btnEl.classList.add('active');
+            if (tabName === 'broadcast') {
+                renderChannelsUI();
+                renderAdminDepositBanksList();
+            }
             if (tabName === 'statics') {
                 renderAdminWithdrawRequests();
                 loadRealUsersStatics();
@@ -3814,9 +4041,21 @@
                 badge: bank.substring(0, 2).toUpperCase(),
                 selected: false
             });
+            document.getElementById('new-dep-bank').value = '';
+            document.getElementById('new-dep-acc').value = '';
+            document.getElementById('new-dep-holder').value = '';
             renderDepositBanksGrid();
             const syncRes = await persistAllStateNow(true);
             notifyUser(syncRes.ok ? `✅ ${bank} added & synced to all members!` : `⚠️ Added locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
+        }
+
+        async function removeDepositBankByIndex(idx) {
+            if (idx < 0 || idx >= appConfig.depBanksList.length) return;
+            const removed = appConfig.depBanksList[idx];
+            appConfig.depBanksList.splice(idx, 1);
+            renderDepositBanksGrid();
+            const syncRes = await persistAllStateNow(true);
+            notifyUser(syncRes.ok ? `✅ ${removed.method} removed & synced!` : `⚠️ Removed locally, Render sync failed (${syncRes.error}).`, syncRes.ok);
         }
 
         async function removeDepositMethodByName() {
