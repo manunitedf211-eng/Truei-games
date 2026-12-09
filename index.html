@@ -1675,14 +1675,16 @@
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.expand();
+        try { tg.expand(); } catch (e) {}
 
         const SERVER_BASE_URL = "https://truei-games-2.onrender.com";
         const OWNER_IDS = [8319043148, 8797798511];
         const INVITE_BOT_USERNAME = "True_1games_Bot";
         const DEFAULT_SUPPORT_HANDLE = "aman_orginall_1";
-        const MASTER_ADMIN_CONFIG_KEY = "tg_master_admin_config_permanent_v2";
-        const MASTER_ADMIN_BACKUP_KEY = "tg_master_admin_backup_v2";
+        const MASTER_ADMIN_CONFIG_KEY = "tg_master_admin_config_permanent_v3";
+        const MASTER_ADMIN_BACKUP_KEY = "tg_master_admin_backup_v3";
+        const IDB_DB_NAME = "TrueGamesPersistentDB";
+        const IDB_STORE_NAME = "appStore";
 
         function fetchWithTimeout(url, options = {}, timeoutMs = 25000) {
             const controller = new AbortController();
@@ -1707,10 +1709,19 @@
 
         function resolveActiveAccountId() {
             const tgId = tg.initDataUnsafe?.user?.id;
-            if (tgId) return String(tgId);
+            if (tgId) {
+                try { localStorage.setItem('tg_persisted_account_id', String(tgId)); } catch (e) {}
+                return String(tgId);
+            }
             const urlId = new URLSearchParams(window.location.search).get('uid');
-            if (urlId) return String(urlId);
-            let savedId = localStorage.getItem('tg_persisted_account_id') || sessionStorage.getItem('tg_active_account_id');
+            if (urlId) {
+                try { localStorage.setItem('tg_persisted_account_id', String(urlId)); } catch (e) {}
+                return String(urlId);
+            }
+            let savedId = null;
+            try {
+                savedId = localStorage.getItem('tg_persisted_account_id') || sessionStorage.getItem('tg_active_account_id');
+            } catch (e) {}
             if (!savedId) {
                 savedId = String(Math.floor(100000000 + Math.random() * 900000000));
             }
@@ -1720,15 +1731,65 @@
         }
 
         const ACTIVE_UID = resolveActiveAccountId();
-        const ACC_STORAGE_KEY = `tg_acc_state_${ACTIVE_UID}`;
-        const FULL_STATE_KEY = `tg_full_state_v3_${ACTIVE_UID}`;
+        const ACC_STORAGE_KEY = `tg_acc_state_v3_${ACTIVE_UID}`;
 
         const memoryFallback = {};
+        let idbInstancePromise = null;
+
+        function openIDB() {
+            if (idbInstancePromise) return idbInstancePromise;
+            idbInstancePromise = new Promise((resolve) => {
+                if (!('indexedDB' in window)) return resolve(null);
+                try {
+                    const req = indexedDB.open(IDB_DB_NAME, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+                            db.createObjectStore(IDB_STORE_NAME);
+                        }
+                    };
+                    req.onsuccess = (e) => resolve(e.target.result);
+                    req.onerror = () => resolve(null);
+                } catch (err) {
+                    resolve(null);
+                }
+            });
+            return idbInstancePromise;
+        }
+
+        async function idbSet(key, val) {
+            const db = await openIDB();
+            if (!db) return;
+            try {
+                await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+                    tx.objectStore(IDB_STORE_NAME).put(val, key);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                });
+            } catch (e) {}
+        }
+
+        async function idbGet(key) {
+            const db = await openIDB();
+            if (!db) return null;
+            try {
+                return await new Promise((resolve) => {
+                    const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+                    const req = tx.objectStore(IDB_STORE_NAME).get(key);
+                    req.onsuccess = () => resolve(req.result ?? null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
 
         function safeSaveStorage(key, value) {
             memoryFallback[key] = value;
             try { localStorage.setItem(key, value); } catch (e) {}
             try { sessionStorage.setItem(key, value); } catch (e) {}
+            idbSet(key, value);
         }
 
         function readSyncStorage(key, fallback = null) {
@@ -1753,7 +1814,7 @@
             }
         }
 
-        function compressImageFileToDataUrl(file, maxSize = 260, quality = 0.6, onLoaded) {
+        function compressImageFileToDataUrl(file, maxSize = 240, quality = 0.58, onLoaded) {
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(evt) {
@@ -1821,7 +1882,8 @@
 
         function createInitialConfig() {
             const base = {
-                updatedAt: Date.now(),
+                updatedAt: 0,
+                hasAdminModified: false,
                 appName: 'True Games',
                 badgeText: 'TG',
                 arenaColor: '#060907',
@@ -1854,8 +1916,8 @@
             const candidates = [
                 safeJsonParse(readSyncStorage(MASTER_ADMIN_CONFIG_KEY, null), null),
                 safeJsonParse(readSyncStorage(MASTER_ADMIN_BACKUP_KEY, null), null),
-                safeJsonParse(readSyncStorage("tg_master_admin_config_v1", null), null),
-                safeJsonParse(readSyncStorage(FULL_STATE_KEY, null), null)?.config || null
+                safeJsonParse(readSyncStorage("tg_master_admin_config_permanent_v2", null), null),
+                safeJsonParse(readSyncStorage("tg_master_admin_config_v1", null), null)
             ].filter(item => item && typeof item === 'object' && Object.keys(item).length > 0);
 
             if (candidates.length > 0) {
@@ -1863,6 +1925,7 @@
                 return {
                     ...base,
                     ...localSaved,
+                    hasAdminModified: true,
                     updatedAt: Number(localSaved.updatedAt || Date.now()),
                     supportUsername: localSaved.supportUsername || DEFAULT_SUPPORT_HANDLE,
                     channelsList: Array.isArray(localSaved.channelsList) ? localSaved.channelsList : [],
@@ -1888,23 +1951,26 @@
         let lastAdminStateSignature = '';
 
         function hasAnyLocalCustomState() {
+            if (appConfig && appConfig.hasAdminModified) return true;
             const rawMain = readSyncStorage(MASTER_ADMIN_CONFIG_KEY, null);
             const rawBak = readSyncStorage(MASTER_ADMIN_BACKUP_KEY, null);
             return Boolean(rawMain || rawBak);
         }
 
         function saveMasterConfigLocally() {
+            appConfig.hasAdminModified = true;
+            if (!appConfig.updatedAt) appConfig.updatedAt = Date.now();
             const payloadObj = buildSharedAdminStateObject();
             const serialized = JSON.stringify(payloadObj);
             safeSaveStorage(MASTER_ADMIN_CONFIG_KEY, serialized);
             safeSaveStorage(MASTER_ADMIN_BACKUP_KEY, serialized);
-            safeSaveStorage("tg_master_admin_config_v1", serialized);
             return payloadObj;
         }
 
         function buildSharedAdminStateObject() {
             return {
-                updatedAt: appConfig.updatedAt || Date.now(),
+                hasAdminModified: true,
+                updatedAt: Number(appConfig.updatedAt || Date.now()),
                 appName: appConfig.appName,
                 badgeText: appConfig.badgeText,
                 arenaColor: appConfig.arenaColor,
@@ -1935,18 +2001,22 @@
             };
         }
 
-        function applySharedAdminState(stateObj, forceInitialIfEmpty = false) {
+        function applySharedAdminState(stateObj, allowOverwriteEvenIfLocal = false) {
             if (!stateObj || typeof stateObj !== 'object' || Object.keys(stateObj).length === 0) return false;
 
-            // Once local state exists, NEVER overwrite with default or older server data unless explicitly deleted by admin
-            if (hasAnyLocalCustomState() && !forceInitialIfEmpty) {
+            const incomingTs = Number(stateObj.updatedAt || 0);
+            const currentTs = Number(appConfig.updatedAt || 0);
+
+            // Never overwrite newer local edits with older or equal timestamps unless forced
+            if (!allowOverwriteEvenIfLocal && hasAnyLocalCustomState() && incomingTs <= currentTs) {
                 return false;
             }
 
             const merged = {
                 ...appConfig,
                 ...stateObj,
-                updatedAt: Number(stateObj.updatedAt || appConfig.updatedAt || Date.now()),
+                hasAdminModified: true,
+                updatedAt: Math.max(incomingTs, currentTs, Date.now()),
                 supportUsername: stateObj.supportUsername || appConfig.supportUsername || DEFAULT_SUPPORT_HANDLE,
                 channelsList: Array.isArray(stateObj.channelsList) ? stateObj.channelsList : (appConfig.channelsList || []),
                 arenaLogos: Array.isArray(stateObj.arenaLogos) ? stateObj.arenaLogos : (appConfig.arenaLogos || []),
@@ -1977,6 +2047,7 @@
 
         async function pushAdminStateToServer() {
             appConfig.updatedAt = Date.now();
+            appConfig.hasAdminModified = true;
             const payloadObj = saveMasterConfigLocally();
             const serialized = JSON.stringify(payloadObj);
             lastAdminStateSignature = serialized;
@@ -2007,19 +2078,36 @@
             return null;
         }
 
+        async function hydrateFromIndexedDBIfNeeded() {
+            try {
+                const idbMain = await idbGet(MASTER_ADMIN_CONFIG_KEY);
+                const parsedIdb = safeJsonParse(idbMain, null);
+                if (parsedIdb && typeof parsedIdb === 'object') {
+                    const idbTs = Number(parsedIdb.updatedAt || 0);
+                    const curTs = Number(appConfig.updatedAt || 0);
+                    if (!hasAnyLocalCustomState() || idbTs > curTs) {
+                        appConfig = { ...appConfig, ...parsedIdb, hasAdminModified: true, updatedAt: Math.max(idbTs, curTs, Date.now()) };
+                        saveMasterConfigLocally();
+                    }
+                }
+                const idbUser = await idbGet(ACC_STORAGE_KEY);
+                const parsedUser = safeJsonParse(idbUser, null);
+                if (parsedUser && typeof parsedUser === 'object') {
+                    if (typeof parsedUser.balance === 'number' && !readSyncStorage(ACC_STORAGE_KEY, null)) {
+                        currentUser = { ...currentUser, ...parsedUser };
+                    }
+                }
+            } catch (e) {}
+        }
+
         async function pullAdminStateFromServer() {
-            // If user already has local config saved, keep local config safe from accidental reset
-            if (hasAnyLocalCustomState()) {
-                saveMasterConfigLocally();
-                return { ok: true, changed: false };
-            }
             try {
                 const res = await fetchWithTimeout(`${SERVER_BASE_URL}/api/admin-state?t=${Date.now()}`, { cache: "no-store" }, 25000);
                 if (!res.ok) return { ok: false, changed: false };
                 const data = await res.json();
                 const extracted = extractAdminStateFromResponse(data);
                 if (extracted && Object.keys(extracted).length > 0) {
-                    const changed = applySharedAdminState(extracted, true);
+                    const changed = applySharedAdminState(extracted, false);
                     return { ok: true, changed };
                 }
             } catch (e) {}
@@ -2072,6 +2160,16 @@
                     if (Array.isArray(srv.activities)) {
                         currentUser.profileActivities = srv.activities;
                     }
+                    safeSaveStorage(ACC_STORAGE_KEY, JSON.stringify({
+                        id: currentUser.id,
+                        name: currentUser.name,
+                        joinedAt: Number(currentUser.joinedAt || Date.now()),
+                        balance: Number(currentUser.balance || 0),
+                        firstDepositDone: Boolean(currentUser.firstDepositDone),
+                        usedTxIds: currentUser.usedTxIds || [],
+                        shamoLastClaimTs: Number(currentUser.shamoLastClaimTs || 0),
+                        profileActivities: currentUser.profileActivities || []
+                    }));
                     return true;
                 }
             } catch (e) {}
@@ -2183,12 +2281,7 @@
             }));
 
             const savedCfg = saveMasterConfigLocally();
-
-            safeSaveStorage(FULL_STATE_KEY, JSON.stringify({
-                updatedAt: Date.now(),
-                user: currentUser,
-                config: savedCfg
-            }));
+            await idbSet(MASTER_ADMIN_CONFIG_KEY, JSON.stringify(savedCfg));
 
             const tasks = [pushCurrentUserToServer()];
             if (syncAdminToServer) {
@@ -2328,11 +2421,7 @@
         }
 
         async function syncFromDatabase() {
-            if (!hasAnyLocalCustomState()) {
-                await pullAdminStateFromServer();
-            } else {
-                saveMasterConfigLocally();
-            }
+            await pullAdminStateFromServer();
             await pullCurrentUserFromServer();
             reRenderAllViews();
             await pushCurrentUserToServer();
@@ -2945,13 +3034,15 @@
         }
 
         window.onload = async () => {
-            saveMasterConfigLocally();
+            await hydrateFromIndexedDBIfNeeded();
+            if (hasAnyLocalCustomState()) {
+                saveMasterConfigLocally();
+            }
             reRenderAllViews();
             setupArenaSwipe();
             startCountdownTimer();
             startArenaLiveGraph();
 
-            // Keep local edits locked every 3 seconds
             setInterval(() => {
                 if (hasAnyLocalCustomState()) {
                     saveMasterConfigLocally();
@@ -2996,8 +3087,10 @@
                     updateDepositTimerUI();
                 }
             } else if (document.visibilityState === "visible") {
-                reRenderAllViews();
-                updateDepositTimerUI();
+                hydrateFromIndexedDBIfNeeded().then(() => {
+                    reRenderAllViews();
+                    updateDepositTimerUI();
+                });
             }
         });
 
@@ -3697,7 +3790,7 @@
 
         function previewSingleGameLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 260, 0.6, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 240, 0.58, (dataUrl, fileName) => {
                 pendingSingleGameLogoDataUrl = dataUrl;
                 document.getElementById('single-game-logo-img').src = dataUrl;
                 document.getElementById('single-game-logo-status').innerText = `Ready: ${fileName}`;
@@ -3747,7 +3840,7 @@
 
         function previewArenaLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 360, 0.6, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 320, 0.58, (dataUrl, fileName) => {
                 pendingArenaLogoDataUrl = dataUrl;
                 document.getElementById('arena-logo-preview-img').src = dataUrl;
                 document.getElementById('arena-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3785,7 +3878,7 @@
 
         function previewEntryLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 220, 0.6, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 200, 0.58, (dataUrl, fileName) => {
                 pendingEntryLogoDataUrl = dataUrl;
                 document.getElementById('entry-logo-preview-img').src = dataUrl;
                 document.getElementById('entry-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3818,7 +3911,7 @@
 
         function previewHeaderLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 180, 0.6, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 160, 0.58, (dataUrl, fileName) => {
                 pendingHeaderLogoDataUrl = dataUrl;
                 document.getElementById('header-logo-preview-img').src = dataUrl;
                 document.getElementById('header-logo-preview-status').innerText = `Ready: ${fileName}`;
@@ -3925,7 +4018,7 @@
 
         function previewBankLogo(input) {
             const file = input.files && input.files[0];
-            compressImageFileToDataUrl(file, 180, 0.6, (dataUrl, fileName) => {
+            compressImageFileToDataUrl(file, 160, 0.58, (dataUrl, fileName) => {
                 pendingBankLogoDataUrl = dataUrl;
                 document.getElementById('bank-logo-preview-img').src = dataUrl;
                 document.getElementById('bank-logo-preview-status').innerText = `Ready: ${fileName}`;
