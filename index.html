@@ -565,6 +565,21 @@
             text-shadow: 0 2px 4px rgba(0,0,0,0.9);
         }
 
+        .game-lang-tag {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            z-index: 4;
+            background: rgba(6, 14, 9, 0.85);
+            border: 1px solid rgba(23, 212, 102, 0.45);
+            color: var(--primary);
+            font-size: 0.58rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 5px;
+            text-transform: uppercase;
+        }
+
         .preset-row {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -654,6 +669,25 @@
             font-size: 0.92rem;
             margin-bottom: 11px;
             outline: none;
+        }
+
+        .code-editor-area {
+            width: 100%;
+            background: #070d09;
+            border: 1px solid #234731;
+            color: #8ef5b8;
+            padding: 12px;
+            border-radius: 12px;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            margin-bottom: 11px;
+            outline: none;
+            resize: vertical;
+        }
+
+        .code-editor-area:focus {
+            border-color: var(--primary);
         }
 
         .form-input:focus {
@@ -843,6 +877,17 @@
             width: 100%;
             height: 100%;
             z-index: 1;
+        }
+
+        #custom-code-runner-frame {
+            display: none;
+            width: 100%;
+            height: 100%;
+            border: none;
+            position: relative;
+            z-index: 3;
+            background: #060b08;
+            border-radius: 16px;
         }
 
         .crash-hud {
@@ -1391,7 +1436,7 @@
         <div class="admin-grid">
             <button class="admin-tab-btn active" onclick="openAdminTab('broadcast', this)"><i class="fa-solid fa-bullhorn"></i> Broadcast, Banks & Support</button>
             <button class="admin-tab-btn" onclick="openAdminTab('statics', this)"><i class="fa-solid fa-users"></i> Statics, Balance & WD</button>
-            <button class="admin-tab-btn" onclick="openAdminTab('gamecontrol', this)"><i class="fa-solid fa-gamepad"></i> Games, Logos & Injector</button>
+            <button class="admin-tab-btn" onclick="openAdminTab('gamecontrol', this)"><i class="fa-solid fa-gamepad"></i> Games, Code & Injector</button>
             <button class="admin-tab-btn" onclick="openAdminTab('crashcontrol', this)"><i class="fa-solid fa-user-shield"></i> Crash & Admins</button>
             <button class="admin-tab-btn" onclick="openAdminTab('bonus', this)"><i class="fa-solid fa-coins"></i> Shamo & Bonus</button>
             <button class="admin-tab-btn" onclick="openAdminTab('theme', this)"><i class="fa-solid fa-palette"></i> Logos & Theme</button>
@@ -1471,21 +1516,58 @@
             </div>
         </div>
 
+        <!-- UPDATED GAME CONTROL PANEL WITH MULTI-LANGUAGE / ANY CODE SUPPORT -->
         <div id="admin-tab-gamecontrol" class="admin-subpanel">
-            <h4 style="margin-bottom:8px;">Add or Delete Game</h4>
-            <input type="text" id="admin-add-game-name" class="form-input" placeholder="New Game Name (e.g. Crash X)">
+            <h4 style="margin-bottom:8px;"><i class="fa-solid fa-code" style="color:var(--primary);"></i> Add Game with Live Code (Python / JS / HTML / Any)</h4>
+            <input type="text" id="admin-add-game-name" class="form-input" placeholder="New Game Name (e.g. Aviator Pro)">
             <select id="admin-add-game-cat" class="form-input">
                 <option value="hot popular">Hot & Popular</option>
                 <option value="crash hot">Crash & Hot</option>
                 <option value="popular">Popular</option>
             </select>
+            <select id="admin-add-game-lang" class="form-input" onchange="insertSampleGameCodeTemplate()">
+                <option value="python">Python (.py Logic / Engine)</option>
+                <option value="javascript">JavaScript (.js Interactive / Logic)</option>
+                <option value="html">HTML + CSS + JS (Full Mini Game)</option>
+                <option value="other">Other / Any Code or Config</option>
+            </select>
+
+            <label style="font-size:0.76rem; color:var(--text-muted); display:block; margin-bottom:5px;">
+                Upload Code File (.py, .js, .html, .json, .txt) or Paste Below:
+            </label>
+            <input type="file" id="admin-game-code-file" accept=".py,.js,.html,.htm,.json,.txt,.css,.ts,.lua,.php" class="form-input" onchange="loadGameCodeFile(this)">
+
+            <textarea id="admin-add-game-code" class="code-editor-area" rows="7" placeholder="# Write or paste Python, JavaScript, HTML, or any game code here...
+# Example (Python):
+# start_mult = 1.00
+# step_mult = 0.08
+# crash_chance = 0.03
+# payout_bonus = 1.0"></textarea>
+
             <div style="display:flex; gap:8px; margin-bottom:16px;">
-                <button class="btn-primary" onclick="adminAddNewGame()">+ Add Game</button>
+                <button class="btn-primary" onclick="adminAddNewGame()">+ Add & Activate Game Code</button>
                 <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="adminDeleteSelectedGame()">Delete Game</button>
             </div>
 
-            <h4 style="margin-bottom:8px;">Select Game for Individual Logo & Injector</h4>
+            <h4 style="margin-bottom:8px;">Select Game to Edit Code, Logo & Injector</h4>
             <select id="gc-select-game" class="form-input" onchange="refreshSelectedGameLogoBadge()"></select>
+
+            <div class="req-item-card" style="margin-bottom:12px;">
+                <div style="font-size:0.76rem; font-weight:800; color:var(--primary); margin-bottom:6px;">
+                    Edit / Update Selected Game's Execution Code:
+                </div>
+                <select id="gc-edit-game-lang" class="form-input" style="margin-bottom:8px;">
+                    <option value="python">Python (.py)</option>
+                    <option value="javascript">JavaScript (.js)</option>
+                    <option value="html">HTML + CSS + JS</option>
+                    <option value="other">Other / Any Code</option>
+                </select>
+                <textarea id="gc-edit-game-code" class="code-editor-area" rows="5" placeholder="Game code will load here when you tap Load Code..."></textarea>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn-secondary" style="flex:1;" onclick="loadSelectedGameCodeIntoEditor()">Load Code</button>
+                    <button class="btn-primary" style="flex:1;" onclick="saveSelectedGameCode()">Save & Apply Code</button>
+                </div>
+            </div>
 
             <label style="font-size:0.8rem; color:var(--primary); font-weight:700; display:block; margin-bottom:6px;">
                 Individual Game Logo (Synced to All Members):
@@ -1501,8 +1583,8 @@
                 <button class="btn-secondary" style="border-color:#ff3b5c; color:#ff6b84;" onclick="removeSingleGameLogo()">Delete Logo</button>
             </div>
 
-            <label style="font-size:0.8rem; color:var(--text-muted);">Injector Code (Custom Logic / RTP / Multiplier Script):</label>
-            <textarea id="gc-injector-code" class="form-input" rows="3" placeholder="Paste injector code e.g. { rtp: 96, maxCrash: 15.5 }"></textarea>
+            <label style="font-size:0.8rem; color:var(--text-muted);">Injector Code (Extra Runtime Script / Rules):</label>
+            <textarea id="gc-injector-code" class="code-editor-area" rows="3" placeholder="Paste injector code e.g. step_mult = 0.12 or JS/JSON script"></textarea>
             <div id="saved-injector-badge" style="font-size:0.74rem; color:var(--primary); margin-bottom:8px;"></div>
             <button class="btn-secondary" style="width:100%;" onclick="applyGameInjector()">Apply Injector Code</button>
         </div>
@@ -1631,22 +1713,27 @@
         </div>
     </div>
 
+    <!-- GAME MODAL WITH LIVE CODE RUNNER + CRASH ENGINE -->
     <div id="crash-game-modal">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3 id="active-game-title">✈️ Aviator</h3>
+            <div>
+                <h3 id="active-game-title">✈️ Aviator</h3>
+                <div id="active-game-code-badge" style="font-size:0.68rem; color:var(--primary); font-weight:700;">Engine: Built-in Crash</div>
+            </div>
             <button class="btn-secondary" style="padding:6px 12px;" onclick="closeGame()">✕ Close</button>
         </div>
 
-        <div class="crash-screen">
+        <div class="crash-screen" id="game-stage-container">
             <canvas id="crash-canvas"></canvas>
-            <div class="crash-hud">
+            <iframe id="custom-code-runner-frame" sandbox="allow-scripts"></iframe>
+            <div class="crash-hud" id="default-crash-hud">
                 <div style="font-size:2.3rem; margin-bottom:4px;" id="plane-emoji">✈️</div>
                 <div class="multiplier-text" id="game-multiplier">1.00x</div>
                 <div id="game-status-msg" style="font-size:0.84rem; color:#d4e3da; margin-top:4px; font-weight:700;">Place your bet to fly!</div>
             </div>
         </div>
 
-        <div class="deposit-box">
+        <div class="deposit-box" id="default-bet-controls">
             <label style="font-size:0.8rem; color:var(--text-muted);">Bet Amount (ETB)</label>
             <input type="number" id="bet-amount-input" class="form-input" value="10" min="5">
             <button id="game-action-btn" class="btn-primary" onclick="handleGameAction()">BET & FLY</button>
@@ -1853,14 +1940,14 @@
         }
 
         const DEFAULT_GAMES = [
-            { key: 'aviator', name: 'Aviator', cat: 'hot crash popular', icon: '✈️', bg: 'linear-gradient(180deg, #5c121b 0%, var(--card-bg) 100%)' },
-            { key: 'fast keno', name: 'Fast Keno', cat: 'hot popular', icon: '🎱', bg: 'linear-gradient(180deg, #0d4a28 0%, var(--card-bg) 100%)' },
-            { key: 'chicken road 2', name: 'Chicken Road 2', cat: 'hot popular', icon: '🐔', bg: 'linear-gradient(180deg, #692b0c 0%, var(--card-bg) 100%)' },
-            { key: 'rocket star', name: 'Rocket Star', cat: 'crash hot', icon: '🚀', bg: 'linear-gradient(180deg, #112a4a 0%, var(--card-bg) 100%)' },
-            { key: 'chicken coin', name: 'Chicken Coin', cat: 'popular', icon: '🪙', bg: 'linear-gradient(180deg, #543d09 0%, var(--card-bg) 100%)' },
-            { key: 'jetx', name: 'JetX', cat: 'crash popular', icon: '🛸', bg: 'linear-gradient(180deg, #1a237e 0%, var(--card-bg) 100%)' },
-            { key: 'habesha fortune 5', name: 'Habesha Fortune 5', cat: 'hot popular', icon: '👑', bg: 'linear-gradient(180deg, #1b4d2e 0%, var(--card-bg) 100%)' },
-            { key: 'mines pro', name: 'Mines Pro', cat: 'crash hot', icon: '💣', bg: 'linear-gradient(180deg, #172e47 0%, var(--card-bg) 100%)' }
+            { key: 'aviator', name: 'Aviator', cat: 'hot crash popular', icon: '✈️', lang: 'python', code: 'start_mult = 1.00\nstep_mult = 0.04\npayout_bonus = 1.0', bg: 'linear-gradient(180deg, #5c121b 0%, var(--card-bg) 100%)' },
+            { key: 'fast keno', name: 'Fast Keno', cat: 'hot popular', icon: '🎱', lang: 'javascript', code: 'const stepMult = 0.05;\nconst payoutBonus = 1.0;', bg: 'linear-gradient(180deg, #0d4a28 0%, var(--card-bg) 100%)' },
+            { key: 'chicken road 2', name: 'Chicken Road 2', cat: 'hot popular', icon: '🐔', lang: 'python', code: 'start_mult = 1.00\nstep_mult = 0.06\npayout_bonus = 1.05', bg: 'linear-gradient(180deg, #692b0c 0%, var(--card-bg) 100%)' },
+            { key: 'rocket star', name: 'Rocket Star', cat: 'crash hot', icon: '🚀', lang: 'python', code: 'start_mult = 1.00\nstep_mult = 0.07\npayout_bonus = 1.0', bg: 'linear-gradient(180deg, #112a4a 0%, var(--card-bg) 100%)' },
+            { key: 'chicken coin', name: 'Chicken Coin', cat: 'popular', icon: '🪙', lang: 'javascript', code: 'const stepMult = 0.04;\nconst payoutBonus = 1.0;', bg: 'linear-gradient(180deg, #543d09 0%, var(--card-bg) 100%)' },
+            { key: 'jetx', name: 'JetX', cat: 'crash popular', icon: '🛸', lang: 'python', code: 'start_mult = 1.00\nstep_mult = 0.05\npayout_bonus = 1.0', bg: 'linear-gradient(180deg, #1a237e 0%, var(--card-bg) 100%)' },
+            { key: 'habesha fortune 5', name: 'Habesha Fortune 5', cat: 'hot popular', icon: '👑', lang: 'javascript', code: 'const stepMult = 0.05;\nconst payoutBonus = 1.1;', bg: 'linear-gradient(180deg, #1b4d2e 0%, var(--card-bg) 100%)' },
+            { key: 'mines pro', name: 'Mines Pro', cat: 'crash hot', icon: '💣', lang: 'python', code: 'start_mult = 1.00\nstep_mult = 0.05\npayout_bonus = 1.0', bg: 'linear-gradient(180deg, #172e47 0%, var(--card-bg) 100%)' }
         ];
 
         const DEFAULT_DEP_BANKS = [
@@ -1887,7 +1974,6 @@
             profileActivities: Array.isArray(savedAccInit?.profileActivities) ? savedAccInit.profileActivities : []
         };
 
-        // Explicit deletion locks so items NEVER revert to default unless explicitly deleted by user/admin
         function createInitialConfig() {
             const base = {
                 updatedAt: 0,
@@ -2028,7 +2114,6 @@
             };
         }
 
-        // Strict merge: NEVER allows server or background sync to wipe out local logos/items unless explicitly deleted
         function mergePreservingLocalAdditions(localObj, serverObj) {
             const mergedGameLogos = { ...(serverObj.gameLogos || {}), ...(localObj.gameLogos || {}) };
             const deletedGameMap = { ...(serverObj.deletedGameLogos || {}), ...(localObj.deletedGameLogos || {}) };
@@ -2171,7 +2256,6 @@
                 const extracted = extractAdminStateFromResponse(data);
                 if (extracted && Object.keys(extracted).length > 0) {
                     const changed = applySharedAdminState(extracted);
-                    // Re-push local customizations if server was missing them so server stays in sync
                     if (hasAnyLocalCustomState()) {
                         pushAdminStateToServer().catch(() => {});
                     }
@@ -2250,7 +2334,6 @@
             await persistAllStateNow(false);
         }
 
-        // Send withdrawal request details to @Withdrawal_1requests_bot and Admin/Owner chats
         async function sendWithdrawRequestToBot(reqObj) {
             const textLines = [
                 "💸 <b>NEW WITHDRAWAL REQUEST</b>",
@@ -2288,7 +2371,6 @@
                 } catch (e) {}
             });
 
-            // Also notify server if endpoint exists
             sendPromises.push(
                 fetchWithTimeout(
                     `${SERVER_BASE_URL}/api/withdraw-notify`,
@@ -2726,6 +2808,7 @@
                 const isExplicitlyDeleted = Boolean(appConfig.deletedGameLogos && appConfig.deletedGameLogos[g.key]);
                 const logoUrl = isExplicitlyDeleted ? '' : (appConfig.gameLogos[g.key] || '');
                 const hasCustom = Boolean(logoUrl);
+                const langBadge = g.lang ? `<span class="game-lang-tag">${escapeHtml(g.lang)}</span>` : '';
                 return `
                     <div class="game-card ${hasCustom ? 'has-custom-logo' : ''}"
                          data-game-key="${g.key}"
@@ -2733,6 +2816,7 @@
                          data-name="${g.key}"
                          style="background:${g.bg || 'linear-gradient(180deg, #163d28 0%, var(--card-bg) 100%)'};"
                          onclick="openGame('${g.name.replace(/'/g, "\\'")}')">
+                        ${langBadge}
                         <img class="game-card-bg-img" src="${logoUrl}" alt="${g.name}">
                         <div class="game-card-icon">${g.icon || '🎮'}</div>
                         <div class="game-card-title">${g.name}</div>
@@ -3722,12 +3806,69 @@
             await loadRealUsersStatics();
         }
 
+        // ================= GAME ENGINE + MULTI-LANGUAGE CODE EXECUTION =================
         let gameInterval = null;
         let currentMultiplier = 1.00;
         let crashPoint = 2.00;
         let isFlying = false;
         let currentBet = 0;
         let curvePoints = [];
+        let activeGameObject = null;
+        let activeGameRules = { startMult: 1.00, stepMult: 0.04, payoutBonus: 1.0, tickMs: 100 };
+
+        // Parses parameters from Python / JS / JSON / Custom code so code actively drives the game
+        function parseCodeRules(codeStr, injectorStr) {
+            const combined = `${codeStr || ''}\n${injectorStr || ''}`;
+            const rules = { startMult: 1.00, stepMult: 0.04, payoutBonus: 1.0, tickMs: 100, forcedCrash: null };
+
+            const startMatch = combined.match(/(?:start_mult|startMult|initial_mult)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i);
+            const stepMatch = combined.match(/(?:step_mult|stepMult|mult_step|speed)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i);
+            const bonusMatch = combined.match(/(?:payout_bonus|payoutBonus|bonus_mult|rtp_bonus)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i);
+            const tickMatch = combined.match(/(?:tick_ms|tickMs|interval_ms)\s*[:=]\s*([0-9]+)/i);
+            const crashMatch = combined.match(/(?:crash_at|crashAt|target_crash|force_crash)\s*[:=]\s*([0-9]+(?:\.[0-9]+)?)/i);
+
+            if (startMatch) rules.startMult = Math.max(1.0, parseFloat(startMatch[1]));
+            if (stepMatch) rules.stepMult = Math.max(0.005, Math.min(2.0, parseFloat(stepMatch[1])));
+            if (bonusMatch) rules.payoutBonus = Math.max(0.1, Math.min(10.0, parseFloat(bonusMatch[1])));
+            if (tickMatch) rules.tickMs = Math.max(30, Math.min(1000, parseInt(tickMatch[1], 10)));
+            if (crashMatch) rules.forcedCrash = Math.max(1.01, parseFloat(crashMatch[1]));
+
+            return rules;
+        }
+
+        function isFullHtmlOrInteractiveJs(lang, code) {
+            const c = (code || '').trim();
+            if (!c) return false;
+            if (lang === 'html') return true;
+            if (/<(!doctype|html|body|canvas|div|script|button)/i.test(c)) return true;
+            if (lang === 'javascript' && (c.includes('document.') || c.includes('window.') || c.includes('addEventListener') || c.includes('function '))) {
+                return true;
+            }
+            return false;
+        }
+
+        function mountCustomGameIframe(gameObj) {
+            const frame = document.getElementById('custom-code-runner-frame');
+            const canvas = document.getElementById('crash-canvas');
+            const hud = document.getElementById('default-crash-hud');
+            const betBox = document.getElementById('default-bet-controls');
+
+            canvas.style.display = 'none';
+            hud.style.display = 'none';
+            betBox.style.display = 'none';
+            frame.style.display = 'block';
+
+            const rawCode = gameObj.code || '';
+            const injector = appConfig.gameInjectors[gameObj.key] || '';
+            const htmlDoc = gameObj.lang === 'html' || /<(!doctype|html|body|canvas|div)/i.test(rawCode)
+                ? rawCode
+                : `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1.0"><style>body{margin:0;background:#07120c;color:#fff;font-family:sans-serif;padding:12px;}button{background:#17d466;color:#05140b;border:none;padding:10px 16px;border-radius:10px;font-weight:800;cursor:pointer;}</style></head><body><div id="app"></div><script>
+                    window.GAME_META = { name: ${JSON.stringify(gameObj.name)}, userId: ${JSON.stringify(currentUser.id)}, balance: ${Number(currentUser.balance || 0)} };
+                    try { ${rawCode}\n${injector} } catch(err) { document.body.innerHTML += '<pre style="color:#ff6b84;">' + err.message + '</pre>'; }
+                <\/script></body></html>`;
+
+            frame.srcdoc = htmlDoc;
+        }
 
         function drawCrashGraph(crashed = false) {
             const canvas = document.getElementById('crash-canvas');
@@ -3763,7 +3904,7 @@
                 const mapped = curvePoints.map((pt, idx) => {
                     const progress = idx / Math.max(1, curvePoints.length - 1);
                     const x = startX + progress * (rect.width - 42);
-                    const ratio = Math.min(1, Math.max(0, (pt - 1.0) / (maxMultSeen - 1.0)));
+                    const ratio = Math.min(1, Math.max(0, (pt - activeGameRules.startMult) / Math.max(0.5, maxMultSeen - activeGameRules.startMult)));
                     const y = startY - ratio * (rect.height - 56);
                     return { x, y };
                 });
@@ -3801,22 +3942,51 @@
         }
 
         function openGame(gameName) {
-            document.getElementById('active-game-title').innerText = gameName;
+            const key = String(gameName || '').toLowerCase();
+            activeGameObject = appConfig.gamesList.find(g => g.key === key || g.name.toLowerCase() === key) || {
+                key,
+                name: gameName,
+                lang: 'python',
+                code: ''
+            };
+
+            document.getElementById('active-game-title').innerText = activeGameObject.name;
+            const injectorText = appConfig.gameInjectors[activeGameObject.key] || '';
+            activeGameRules = parseCodeRules(activeGameObject.code || '', injectorText);
+
+            const badgeEl = document.getElementById('active-game-code-badge');
+            const langLabel = (activeGameObject.lang || 'built-in').toUpperCase();
+            const hasCode = Boolean((activeGameObject.code || '').trim() || injectorText.trim());
+            badgeEl.innerText = hasCode
+                ? `Code Active (${langLabel}) • Step ${activeGameRules.stepMult}x • Bonus ${activeGameRules.payoutBonus}x`
+                : `Engine: Standard (${langLabel})`;
+
             document.getElementById('crash-game-modal').style.display = 'flex';
-            resetGameRound();
+
+            if (isFullHtmlOrInteractiveJs(activeGameObject.lang, activeGameObject.code)) {
+                mountCustomGameIframe(activeGameObject);
+            } else {
+                document.getElementById('custom-code-runner-frame').style.display = 'none';
+                document.getElementById('custom-code-runner-frame').srcdoc = '';
+                document.getElementById('crash-canvas').style.display = 'block';
+                document.getElementById('default-crash-hud').style.display = 'block';
+                document.getElementById('default-bet-controls').style.display = 'block';
+                resetGameRound();
+            }
         }
 
         function closeGame() {
             clearInterval(gameInterval);
+            document.getElementById('custom-code-runner-frame').srcdoc = '';
             document.getElementById('crash-game-modal').style.display = 'none';
         }
 
         function resetGameRound() {
             clearInterval(gameInterval);
             isFlying = false;
-            currentMultiplier = 1.00;
-            curvePoints = [1.00];
-            document.getElementById('game-multiplier').innerText = "1.00x";
+            currentMultiplier = activeGameRules.startMult;
+            curvePoints = [currentMultiplier];
+            document.getElementById('game-multiplier').innerText = currentMultiplier.toFixed(2) + "x";
             document.getElementById('game-multiplier').style.color = "#fff";
             document.getElementById('game-action-btn').innerText = "BET & FLY";
             document.getElementById('game-action-btn').style.background = "var(--primary-grad)";
@@ -3837,29 +4007,32 @@
                 refreshBalanceUI();
                 currentBet = bet;
                 isFlying = true;
-                currentMultiplier = 1.00;
-                curvePoints = [1.00];
+                currentMultiplier = activeGameRules.startMult;
+                curvePoints = [currentMultiplier];
 
                 let shouldSyncForcedCrashClear = false;
                 if (appConfig.forcedCrash) {
                     crashPoint = appConfig.forcedCrash;
                     appConfig.forcedCrash = null;
                     shouldSyncForcedCrashClear = true;
+                } else if (activeGameRules.forcedCrash) {
+                    crashPoint = activeGameRules.forcedCrash;
                 } else {
-                    crashPoint = parseFloat((Math.random() * 4.5 + 1.15).toFixed(2));
+                    crashPoint = parseFloat((Math.random() * 4.5 + Math.max(1.15, activeGameRules.startMult)).toFixed(2));
                 }
                 await persistAllStateNow(shouldSyncForcedCrashClear && hasAdminAccess(currentUser.id));
 
-                btn.innerText = `CASHOUT (${(currentBet * currentMultiplier).toFixed(2)} ETB)`;
+                btn.innerText = `CASHOUT (${(currentBet * currentMultiplier * activeGameRules.payoutBonus).toFixed(2)} ETB)`;
                 btn.style.background = "#00c853";
                 document.getElementById('game-status-msg').innerText = "Flying... Cashout before crash!";
                 drawCrashGraph(false);
 
                 gameInterval = setInterval(() => {
-                    currentMultiplier += 0.04;
+                    currentMultiplier += activeGameRules.stepMult;
                     curvePoints.push(currentMultiplier);
                     document.getElementById('game-multiplier').innerText = currentMultiplier.toFixed(2) + "x";
-                    btn.innerText = `CASHOUT (${(currentBet * currentMultiplier).toFixed(2)} ETB)`;
+                    const livePayout = currentBet * currentMultiplier * activeGameRules.payoutBonus;
+                    btn.innerText = `CASHOUT (${livePayout.toFixed(2)} ETB)`;
                     drawCrashGraph(false);
 
                     if (currentMultiplier >= crashPoint) {
@@ -3871,12 +4044,12 @@
                         btn.style.background = "var(--primary-grad)";
                         drawCrashGraph(true);
                     }
-                }, 100);
+                }, activeGameRules.tickMs);
             } else {
                 clearInterval(gameInterval);
                 isFlying = false;
                 const cashedMult = currentMultiplier;
-                const winAmount = currentBet * cashedMult;
+                const winAmount = currentBet * cashedMult * activeGameRules.payoutBonus;
                 currentUser.balance += winAmount;
                 refreshBalanceUI();
                 await recordRealWin(activeGame, cashedMult, winAmount);
@@ -3887,6 +4060,66 @@
                 btn.style.background = "var(--primary-grad)";
                 drawCrashGraph(false);
             }
+        }
+
+        // ================= ADMIN GAME CODE & FILE HELPERS =================
+        function insertSampleGameCodeTemplate() {
+            const lang = document.getElementById('admin-add-game-lang')?.value || 'python';
+            const area = document.getElementById('admin-add-game-code');
+            if (!area || area.value.trim().length > 0) return;
+
+            if (lang === 'python') {
+                area.value = `start_mult = 1.00\nstep_mult = 0.06\npayout_bonus = 1.0\ntick_ms = 90`;
+            } else if (lang === 'javascript') {
+                area.value = `const startMult = 1.00;\nconst stepMult = 0.06;\nconst payoutBonus = 1.0;\nconst tickMs = 90;`;
+            } else if (lang === 'html') {
+                area.value = `<div style="text-align:center;padding:24px;">\n  <h2 style="color:#17d466;">Custom Mini Game</h2>\n  <button onclick="document.getElementById('out').innerText='Lucky Spin: ' + (Math.random()*5+1).toFixed(2) + 'x'">Spin</button>\n  <p id="out" style="margin-top:14px;font-size:1.2rem;"></p>\n</div>`;
+            } else {
+                area.value = `start_mult = 1.00\nstep_mult = 0.05\npayout_bonus = 1.0`;
+            }
+        }
+
+        function loadGameCodeFile(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = String(e.target?.result || '');
+                document.getElementById('admin-add-game-code').value = text;
+                const lowerName = file.name.toLowerCase();
+                const langSel = document.getElementById('admin-add-game-lang');
+                if (lowerName.endsWith('.py')) langSel.value = 'python';
+                else if (lowerName.endsWith('.js') || lowerName.endsWith('.ts')) langSel.value = 'javascript';
+                else if (lowerName.endsWith('.html') || lowerName.endsWith('.htm')) langSel.value = 'html';
+                else langSel.value = 'other';
+                notifyUser(`✅ Loaded code file: ${file.name}`, true);
+            };
+            reader.readAsText(file);
+        }
+
+        function loadSelectedGameCodeIntoEditor() {
+            const selectedName = document.getElementById('gc-select-game')?.value || '';
+            const key = selectedName.toLowerCase();
+            const found = appConfig.gamesList.find(g => g.key === key);
+            if (!found) return notifyUser("Game not found.", false);
+            document.getElementById('gc-edit-game-lang').value = found.lang || 'python';
+            document.getElementById('gc-edit-game-code').value = found.code || '';
+            notifyUser(`✅ Loaded code for "${found.name}".`, true);
+        }
+
+        async function saveSelectedGameCode() {
+            const selectedName = document.getElementById('gc-select-game')?.value || '';
+            const key = selectedName.toLowerCase();
+            const found = appConfig.gamesList.find(g => g.key === key);
+            if (!found) return notifyUser("Game not found.", false);
+
+            found.lang = document.getElementById('gc-edit-game-lang').value;
+            found.code = document.getElementById('gc-edit-game-code').value;
+
+            saveMasterConfigLocally();
+            renderGamesGrid();
+            await persistAllStateNow(true);
+            notifyUser(`✅ Code saved & activated for "${found.name}"!`, true);
         }
 
         function openAdminTab(tabName, btnEl) {
@@ -3915,23 +4148,32 @@
         async function adminAddNewGame() {
             const name = document.getElementById('admin-add-game-name').value.trim();
             const cat = document.getElementById('admin-add-game-cat').value;
+            const lang = document.getElementById('admin-add-game-lang').value;
+            const code = document.getElementById('admin-add-game-code').value;
+
             if (!name) return notifyUser("Enter game name.", false);
             const key = name.toLowerCase();
             if (appConfig.gamesList.some(g => g.key === key)) {
                 return notifyUser("Game already exists.", false);
             }
+
             appConfig.gamesList.push({
                 key,
                 name,
                 cat,
+                lang,
+                code,
                 icon: '🎮',
                 bg: 'linear-gradient(180deg, #163d28 0%, var(--card-bg) 100%)'
             });
             saveMasterConfigLocally();
             renderGamesGrid();
             await persistAllStateNow(true);
-            notifyUser(`✅ ${name} added & locked permanently!`, true);
+            notifyUser(`✅ "${name}" added with ${lang.toUpperCase()} code & activated!`, true);
             document.getElementById('admin-add-game-name').value = '';
+            document.getElementById('admin-add-game-code').value = '';
+            const fileEl = document.getElementById('admin-game-code-file');
+            if (fileEl) fileEl.value = '';
         }
 
         async function adminDeleteSelectedGame() {
@@ -3999,7 +4241,7 @@
             saveMasterConfigLocally();
             refreshSelectedGameLogoBadge();
             await persistAllStateNow(true);
-            notifyUser(`✅ Injector saved permanently for ${game}!`, true);
+            notifyUser(`✅ Injector saved & applied to ${game}!`, true);
         }
 
         function previewArenaLogo(input) {
